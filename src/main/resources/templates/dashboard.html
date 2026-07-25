@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Trọ An — Tổng quan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="app">
+  <div th:replace="~{fragments/sidebar :: sidebar('dashboard')}"></div>
+
+  <main>
+    <div class="topbar">
+      <div>
+        <div class="greeting-eyebrow" th:text="${#temporals.format(today, 'dd/MM/yyyy')}">Hôm nay</div>
+        <h1>Chào chị Hà, dãy trọ hôm nay thế nào?</h1>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Tổng số phòng</div>
+        <div class="stat-value" th:text="${totalRooms}">0</div>
+        <div class="stat-sub">4 dãy A · B · C · D</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Đang cho thuê <span class="pill pill-moss" th:text="${occupiedPercent} + '%'">0%</span></div>
+        <div class="stat-value" th:text="${occupiedRooms}">0</div>
+        <div class="stat-sub" th:text="${vacantRooms} + ' phòng còn trống'">0 phòng còn trống</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Doanh thu tháng</div>
+        <div class="stat-value" th:text="${#numbers.formatDecimal(revenueExpected / 1000000.0, 1, 1)} + 'tr'">0tr</div>
+        <div class="stat-sub" th:text="'Đã thu ' + ${#numbers.formatDecimal(revenueCollected / 1000000.0, 1, 1)} + 'tr / ' + ${#numbers.formatDecimal(revenueExpected / 1000000.0, 1, 1)} + 'tr'">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Hóa đơn quá hạn <span class="pill pill-rust" th:text="${#lists.size(overdueView)} + ' phòng'">0</span></div>
+        <div class="stat-value" th:text="${#numbers.formatDecimal(revenueOverdue / 1000000.0, 1, 1)} + 'tr'">0tr</div>
+        <div class="stat-sub">Cần nhắc thanh toán</div>
+      </div>
+    </div>
+
+    <div class="board-grid">
+      <div class="rack">
+        <div class="section-title">Bảng phòng</div>
+        <div class="section-sub">Chạm vào mục <b>Phòng trọ</b> ở menu bên trái để chỉnh sửa từng phòng.</div>
+        <div class="rack-bar"></div>
+        <div class="rack-grid">
+          <div class="key-tag" th:each="r : ${rack}" th:classappend="${r.cssClass}">
+            <div class="key-ring"></div>
+            <div class="key-fob">
+              <div class="room-no" th:text="${r.roomNo}">A101</div>
+              <div class="tenant-name" th:text="${r.tenantName}">Tên</div>
+            </div>
+          </div>
+        </div>
+        <div class="rack-legend">
+          <span><span class="legend-dot" style="background:var(--moss)"></span>Đã thanh toán</span>
+          <span><span class="legend-dot" style="background:var(--rust)"></span>Quá hạn</span>
+          <span><span class="legend-dot" style="background:#C7C4B8"></span>Phòng trống</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="section-title">Cần thu hôm nay</div>
+        <div class="section-sub">Các phòng đang quá hạn thanh toán</div>
+        <div th:if="${#lists.isEmpty(overdueView)}" class="section-sub" style="padding:20px 0;">Không có hóa đơn quá hạn 🎉</div>
+        <div class="bill-row" th:each="b : ${overdueView}">
+          <div>
+            <div class="bill-room" th:text="${b.roomNo}">A104</div>
+            <div class="bill-tenant" th:text="${b.tenantName}">Tên</div>
+          </div>
+          <div>
+            <div class="bill-amount" th:text="${#numbers.formatInteger(b.amount, 0, 'COMMA')} + '₫'">0₫</div>
+            <div class="bill-days" th:text="'Quá hạn ' + ${b.daysLate} + ' ngày'">Quá hạn</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

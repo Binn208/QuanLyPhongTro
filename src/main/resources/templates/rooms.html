@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <title>Trọ An — Phòng trọ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="app">
+  <div th:replace="~{fragments/sidebar :: sidebar('rooms')}"></div>
+
+  <main>
+    <div class="topbar">
+      <div><div class="greeting-eyebrow">QUẢN LÝ</div><h1>Phòng trọ</h1></div>
+      <a class="btn-primary" th:href="@{/rooms/new}" sec:authorize="hasRole('ADMIN')">+ Thêm phòng</a>
+    </div>
+
+    <div class="toolbar">
+      <form class="filter-row" method="get" th:action="@{/rooms}">
+        <select name="status" onchange="this.form.submit()">
+          <option value="">Tất cả trạng thái</option>
+          <option value="DA_THUE" th:selected="${selectedStatus == 'DA_THUE'}">Đã cho thuê</option>
+          <option value="TRONG" th:selected="${selectedStatus == 'TRONG'}">Còn trống</option>
+        </select>
+      </form>
+      <div class="section-sub" style="margin:0;" th:text="${#lists.size(rooms)} + ' phòng'">0 phòng</div>
+    </div>
+
+    <table>
+      <thead><tr><th>Phòng</th><th>Dãy</th><th>Diện tích</th><th>Giá thuê</th><th>Trạng thái</th><th>Người thuê</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="r : ${rooms}">
+          <td class="mono" th:text="${r.roomNo}">A101</td>
+          <td th:text="'Dãy ' + ${r.block}">Dãy A</td>
+          <td th:text="${r.area} + ' m²'">20 m²</td>
+          <td class="mono" th:text="${#numbers.formatInteger(r.price, 0, 'COMMA')} + '₫'">0₫</td>
+          <td>
+            <span th:if="${r.status.name() == 'DA_THUE'}" class="pill pill-moss">Đã cho thuê</span>
+            <span th:unless="${r.status.name() == 'DA_THUE'}" class="pill pill-gray">Còn trống</span>
+          </td>
+          <td th:text="${r.tenants != null and !#lists.isEmpty(r.tenants)} ? ${r.tenants[0].fullName} : '—'">—</td>
+          <td class="actions-cell" sec:authorize="hasRole('ADMIN')">
+            <a class="btn-text" th:href="@{/rooms/{id}/edit(id=${r.id})}">Sửa</a>
+            <form method="post" th:action="@{/rooms/{id}/delete(id=${r.id})}" onsubmit="return confirm('Xóa phòng ' + this.dataset.no + '?');" th:data-no="${r.roomNo}">
+              <button type="submit" class="btn-text danger">Xóa</button>
+            </form>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </main>
+</div>
+</body>
+</html>

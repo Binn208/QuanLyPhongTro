@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Trọ An — Đăng nhập</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+  <style>
+    .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--paper);}
+    .login-card{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:32px 30px;box-shadow:0 12px 30px rgba(33,45,59,0.06);}
+    .login-brand{display:flex;align-items:center;gap:10px;margin-bottom:26px;}
+    .login-title{font-family:'Fraunces',serif;font-size:20px;margin:0 0 4px;}
+    .login-sub{font-size:13px;color:var(--text-2);margin:0 0 24px;}
+    .field{margin-bottom:16px;}
+    .field label{display:block;font-size:12.5px;color:var(--text-2);margin-bottom:6px;}
+    .field input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-family:'Inter',sans-serif;font-size:14px;background:var(--paper);}
+    .field input:focus{outline:none;border-color:var(--ink);}
+    .login-btn{width:100%;margin-top:6px;justify-content:center;}
+    .alert{font-size:13px;padding:10px 12px;border-radius:8px;margin-bottom:18px;}
+    .alert-error{background:var(--rust-light);color:var(--rust);}
+    .alert-success{background:var(--moss-light);color:var(--moss);}
+    .hint{margin-top:18px;font-size:12px;color:var(--text-2);line-height:1.6;text-align:center;}
+  </style>
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="brand-mark">T</div>
+      <div><div class="brand-name" style="color:var(--ink);">Trọ An</div><div class="brand-tag" style="color:var(--text-2);font-size:11.5px;">Quản lý nhà trọ</div></div>
+    </div>
+
+    <h1 class="login-title">Đăng nhập</h1>
+    <p class="login-sub">Vui lòng đăng nhập để tiếp tục</p>
+
+    <div class="alert alert-error" th:if="${param.error}">Sai tên đăng nhập hoặc mật khẩu.</div>
+    <div class="alert alert-success" th:if="${param.logout}">Bạn đã đăng xuất thành công.</div>
+
+    <form method="post" th:action="@{/login}">
+      <div class="field">
+        <label for="username">Tên đăng nhập</label>
+        <input type="text" id="username" name="username" autocomplete="username" required autofocus>
+      </div>
+      <div class="field">
+        <label for="password">Mật khẩu</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn-primary login-btn">Đăng nhập</button>
+    </form>
+
+    <div class="hint">
+      Tài khoản mẫu — Admin: <b>admin / admin123</b><br>
+      Nhân viên (chỉ xem): <b>user / user123</b>
+    </div>
+  </div>
+</div>
+</body>
+</html>

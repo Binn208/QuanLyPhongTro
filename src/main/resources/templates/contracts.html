@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <title>Trọ An — Hợp đồng</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="app">
+  <div th:replace="~{fragments/sidebar :: sidebar('contracts')}"></div>
+
+  <main>
+    <div class="topbar">
+      <div><div class="greeting-eyebrow">QUẢN LÝ</div><h1>Hợp đồng</h1></div>
+      <a class="btn-primary" th:href="@{/contracts/new}" sec:authorize="hasRole('ADMIN')">+ Tạo hợp đồng</a>
+    </div>
+
+    <table>
+      <thead><tr><th>Phòng</th><th>Người thuê</th><th>Bắt đầu</th><th>Kết thúc</th><th>Trạng thái</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="c : ${contracts}">
+          <td class="mono" th:text="${c.room.roomNo}">A101</td>
+          <td th:text="${c.tenantName}">Tên</td>
+          <td class="mono" th:text="${#temporals.format(c.startDate, 'dd/MM/yyyy')}">—</td>
+          <td class="mono" th:text="${#temporals.format(c.endDate, 'dd/MM/yyyy')}">—</td>
+          <td>
+            <span th:if="${c.status.name() == 'ACTIVE'}" class="pill pill-moss">Đang hiệu lực</span>
+            <span th:if="${c.status.name() == 'EXPIRING'}" class="pill pill-brass">Sắp hết hạn</span>
+            <span th:if="${c.status.name() == 'ENDED'}" class="pill pill-gray">Đã kết thúc</span>
+          </td>
+          <td class="actions-cell" sec:authorize="hasRole('ADMIN')">
+            <form method="post" th:action="@{/contracts/{id}/renew(id=${c.id})}">
+              <button type="submit" class="btn-text">Gia hạn 1 năm</button>
+            </form>
+            <form method="post" th:action="@{/contracts/{id}/end(id=${c.id})}" onsubmit="return confirm('Kết thúc hợp đồng này?');">
+              <button type="submit" class="btn-text danger">Kết thúc</button>
+            </form>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </main>
+</div>
+</body>
+</html>

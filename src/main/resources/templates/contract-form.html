@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Trọ An — Hợp đồng</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="app">
+  <div th:replace="~{fragments/sidebar :: sidebar('contracts')}"></div>
+
+  <main>
+    <div class="topbar">
+      <div><div class="greeting-eyebrow">QUẢN LÝ</div><h1>Tạo hợp đồng mới</h1></div>
+    </div>
+
+    <div class="form-card">
+      <form method="post" th:action="@{/contracts/save}">
+        <div class="field">
+          <label>Phòng</label>
+          <select name="roomId">
+            <option th:each="r : ${rooms}" th:value="${r.id}" th:text="${r.roomNo}">A101</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Tên người thuê</label>
+          <input type="text" name="tenantName" required>
+        </div>
+        <div class="field">
+          <label>Ngày bắt đầu</label>
+          <input type="date" name="startDate" required>
+        </div>
+        <div class="field">
+          <label>Ngày kết thúc</label>
+          <input type="date" name="endDate" required>
+        </div>
+
+        <div class="form-actions">
+          <a class="btn-outline" th:href="@{/contracts}">Hủy</a>
+          <button type="submit" class="btn-primary">Tạo hợp đồng</button>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
+</body>
+</html>
