@@ -5,11 +5,26 @@
     <div><div class="brand-name">Trọ An</div><div class="brand-tag">Quản lý nhà trọ</div></div>
   </a>
   <nav>
-    <a th:href="@{/}" class="nav-item" th:classappend="${active == 'dashboard'} ? ' active'">Tổng quan</a>
-    <a th:href="@{/rooms}" class="nav-item" th:classappend="${active == 'rooms'} ? ' active'">Phòng trọ</a>
-    <a th:href="@{/tenants}" class="nav-item" th:classappend="${active == 'tenants'} ? ' active'">Người thuê</a>
-    <a th:href="@{/bills}" class="nav-item" th:classappend="${active == 'bills'} ? ' active'">Hóa đơn</a>
-    <a th:href="@{/contracts}" class="nav-item" th:classappend="${active == 'contracts'} ? ' active'">Hợp đồng</a>
+    <!-- Menu cho ADMIN va STAFF (nhan vien quan ly day) -->
+    <th:block sec:authorize="hasAnyRole('ADMIN','STAFF')">
+      <a th:href="@{/}" class="nav-item" th:classappend="${active == 'dashboard'} ? ' active'">Tổng quan</a>
+      <a th:href="@{/rooms}" class="nav-item" th:classappend="${active == 'rooms'} ? ' active'">Phòng trọ</a>
+      <a th:href="@{/tenants}" class="nav-item" th:classappend="${active == 'tenants'} ? ' active'">Người thuê</a>
+      <a th:href="@{/bills}" class="nav-item" th:classappend="${active == 'bills'} ? ' active'">Hóa đơn</a>
+      <a th:href="@{/contracts}" class="nav-item" th:classappend="${active == 'contracts'} ? ' active'">Hợp đồng</a>
+      <a th:href="@{/maintenance}" class="nav-item" th:classappend="${active == 'maintenance'} ? ' active'">Bảo trì</a>
+    </th:block>
+    <!-- Quan ly tai khoan dang nhap cua nguoi thue: chi ADMIN -->
+    <th:block sec:authorize="hasRole('ADMIN')">
+      <a th:href="@{/admin/accounts}" class="nav-item" th:classappend="${active == 'accounts'} ? ' active'">Tài khoản người thuê</a>
+    </th:block>
+
+    <!-- Menu cho TENANT (nguoi thue tu quan) -->
+    <th:block sec:authorize="hasRole('TENANT')">
+      <a th:href="@{/my-room}" class="nav-item" th:classappend="${active == 'my-room'} ? ' active'">Phòng của tôi</a>
+      <a th:href="@{/maintenance}" class="nav-item" th:classappend="${active == 'maintenance'} ? ' active'">Yêu cầu bảo trì</a>
+      <a th:href="@{/my-account}" class="nav-item" th:classappend="${active == 'my-account'} ? ' active'">Tài khoản của tôi</a>
+    </th:block>
   </nav>
   <div class="sidebar-footer">
     <div class="avatar" sec:authentication="name">NH</div>
@@ -17,7 +32,8 @@
       <div class="footer-name" sec:authentication="name">Người dùng</div>
       <div class="footer-role">
         <span sec:authorize="hasRole('ADMIN')">Quản trị viên</span>
-        <span sec:authorize="!hasRole('ADMIN')">Nhân viên (chỉ xem)</span>
+        <span sec:authorize="hasRole('STAFF')">Nhân viên quản lý dãy</span>
+        <span sec:authorize="hasRole('TENANT')">Người thuê</span>
       </div>
     </div>
     <form method="post" th:action="@{/logout}" style="margin-left:auto;">

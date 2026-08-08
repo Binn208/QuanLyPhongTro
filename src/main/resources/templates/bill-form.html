@@ -29,8 +29,26 @@
           <label>Kỳ (mm/yyyy)</label>
           <input type="text" name="month" value="08/2026" required>
         </div>
+
         <div class="field">
-          <label>Số tiền (đ)</label>
+          <label>Tiền thuê (đ) — tự động điền theo giá phòng đã chọn, có thể sửa lại</label>
+          <input type="number" name="rentAmount" id="rentInput" oninput="recalcTotal()" placeholder="Ví dụ: 2500000">
+        </div>
+        <div class="field">
+          <label>Tiền điện (đ)</label>
+          <input type="number" name="electricAmount" id="electricInput" oninput="recalcTotal()" placeholder="0">
+        </div>
+        <div class="field">
+          <label>Tiền nước (đ)</label>
+          <input type="number" name="waterAmount" id="waterInput" oninput="recalcTotal()" placeholder="0">
+        </div>
+        <div class="field">
+          <label>Tiền dịch vụ (đ)</label>
+          <input type="number" name="serviceAmount" id="serviceInput" oninput="recalcTotal()" placeholder="0">
+        </div>
+
+        <div class="field">
+          <label>Tổng tiền (đ) — tự động cộng từ các khoản trên, có thể sửa lại</label>
           <input type="number" name="amount" id="amountInput" required>
         </div>
         <div class="field">
@@ -50,7 +68,13 @@
   function fillPrice(){
     const sel = document.getElementById('roomSelect');
     const opt = sel.options[sel.selectedIndex];
-    document.getElementById('amountInput').value = opt.getAttribute('data-price');
+    document.getElementById('rentInput').value = opt.getAttribute('data-price');
+    recalcTotal();
+  }
+  function recalcTotal(){
+    const num = (id) => Number(document.getElementById(id).value) || 0;
+    const total = num('rentInput') + num('electricInput') + num('waterInput') + num('serviceInput');
+    document.getElementById('amountInput').value = total;
   }
   window.addEventListener('DOMContentLoaded', fillPrice);
 </script>

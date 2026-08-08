@@ -2,8 +2,11 @@ package com.example.duanqlpt.controller;
 
 import com.example.duanqlpt.entity.Room;
 import com.example.duanqlpt.entity.Tenant;
+import com.example.duanqlpt.entity.User;
 import com.example.duanqlpt.repository.RoomRepository;
 import com.example.duanqlpt.repository.TenantRepository;
+import com.example.duanqlpt.repository.UserRepository;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -14,15 +17,21 @@ public class TenantController {
 
     private final TenantRepository tenantRepository;
     private final RoomRepository roomRepository;
+    private final UserRepository userRepository;
 
-    public TenantController(TenantRepository tenantRepository, RoomRepository roomRepository) {
+    public TenantController(TenantRepository tenantRepository, RoomRepository roomRepository, UserRepository userRepository) {
         this.tenantRepository = tenantRepository;
         this.roomRepository = roomRepository;
+        this.userRepository = userRepository;
     }
 
+    // STAFF (nhan vien quan ly day) chi thay nguoi thue thuoc cac phong trong day minh phu trach
     @GetMapping
-    public String list(Model model) {
-        model.addAttribute("tenants", tenantRepository.findAll());
+    public String list(Model model, Authentication authentication) {
+        String staffBlock = managedBlockOf(authentication);
+        model.addAttribute("tenants", staffBlock != null
+                ? tenantRepository.findByRoom_BlockOrderByFullName(staffBlock)
+                : tenantRepository.findAll());
         return "tenants";
     }
 
@@ -70,5 +79,13 @@ public class TenantController {
     public String delete(@PathVariable Long id) {
         tenantRepository.deleteById(id);
         return "redirect:/tenants";
+    }
+
+    private String managedBlockOf(Authentication authentication) {
+        boolean isStaff = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_STAFF"));
+        if (!isStaff) return null;
+        User user = userRepository.findByUsername(authentication.getName()).orElse(null);
+        return user != null ? user.getManagedBlock() : null;
     }
 }

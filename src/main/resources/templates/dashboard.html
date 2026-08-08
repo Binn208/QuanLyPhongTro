@@ -45,10 +45,11 @@
     <div class="board-grid">
       <div class="rack">
         <div class="section-title">Bảng phòng</div>
-        <div class="section-sub">Chạm vào mục <b>Phòng trọ</b> ở menu bên trái để chỉnh sửa từng phòng.</div>
+        <div class="section-sub">Chạm vào một phòng để xem chi tiết, hoặc vào mục <b>Phòng trọ</b> ở menu bên trái để chỉnh sửa.</div>
         <div class="rack-bar"></div>
         <div class="rack-grid">
-          <div class="key-tag" th:each="r : ${rack}" th:classappend="${r.cssClass}">
+          <div class="key-tag" th:each="r : ${rack}" th:classappend="${r.cssClass}"
+               th:onclick="'openRoomDetail(' + ${r.id} + ')'">
             <div class="key-ring"></div>
             <div class="key-fob">
               <div class="room-no" th:text="${r.roomNo}">A101</div>
@@ -81,5 +82,7 @@
     </div>
   </main>
 </div>
+
+<div th:replace="~{fragments/room-modal :: modal}"></div>
 </body>
 </html>

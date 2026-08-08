@@ -22,9 +22,22 @@ public class User {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private Role role = Role.USER;
+    private Role role = Role.TENANT;
 
     private boolean enabled = true;
+
+    // Chi dung cho STAFF: day tro duoc phan cong quan ly (vd: "A"). Null neu la ADMIN/TENANT.
+    @Column(name = "managed_block", length = 5)
+    private String managedBlock;
+
+    // So dien thoai lien he (chu yeu dung cho STAFF/ADMIN de nguoi thue lien he khi can).
+    @Column(length = 20)
+    private String phone;
+
+    // Chi dung cho TENANT: lien ket toi ho so nguoi thue tuong ung. Null neu la ADMIN/STAFF.
+    @OneToOne
+    @JoinColumn(name = "tenant_id")
+    private Tenant tenant;
 
     public User() {}
 
@@ -52,4 +65,13 @@ public class User {
 
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
+
+    public String getManagedBlock() { return managedBlock; }
+    public void setManagedBlock(String managedBlock) { this.managedBlock = managedBlock; }
+
+    public Tenant getTenant() { return tenant; }
+    public void setTenant(Tenant tenant) { this.tenant = tenant; }
+
+    public String getPhone() { return phone; }
+    public void setPhone(String phone) { this.phone = phone; }
 }

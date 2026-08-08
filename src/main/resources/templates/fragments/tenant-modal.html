@@ -1,0 +1,73 @@
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="modal">
+  <div class="modal-overlay" id="billDetailOverlay" onclick="if(event.target === this) closeBillDetail();">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>Chi tiết hóa đơn</h2>
+        <button type="button" class="modal-close" onclick="closeBillDetail();" aria-label="Đóng">×</button>
+      </div>
+      <div class="modal-body" id="billDetailBody">
+        <div class="section-sub" style="padding:30px 0;text-align:center;">Đang tải...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="contractDetailOverlay" onclick="if(event.target === this) closeContractDetail();">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>Chi tiết hợp đồng</h2>
+        <button type="button" class="modal-close" onclick="closeContractDetail();" aria-label="Đóng">×</button>
+      </div>
+      <div class="modal-body" id="contractDetailBody">
+        <div class="section-sub" style="padding:30px 0;text-align:center;">Đang tải...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function openBillDetail(id) {
+      const overlay = document.getElementById('billDetailOverlay');
+      const body = document.getElementById('billDetailBody');
+      body.innerHTML = '<div class="section-sub" style="padding:30px 0;text-align:center;">Đang tải...</div>';
+      overlay.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      fetch('/bills/' + id + '/detail')
+        .then(function (res) {
+          if (!res.ok) throw new Error('load-failed');
+          return res.text();
+        })
+        .then(function (html) { body.innerHTML = html; })
+        .catch(function () {
+          body.innerHTML = '<div class="section-sub" style="padding:30px 0;text-align:center;color:var(--rust);">Không tải được hóa đơn. Vui lòng thử lại.</div>';
+        });
+    }
+    function closeBillDetail() {
+      document.getElementById('billDetailOverlay').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    function openContractDetail(id) {
+      const overlay = document.getElementById('contractDetailOverlay');
+      const body = document.getElementById('contractDetailBody');
+      body.innerHTML = '<div class="section-sub" style="padding:30px 0;text-align:center;">Đang tải...</div>';
+      overlay.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      fetch('/my-room/contracts/' + id + '/detail')
+        .then(function (res) {
+          if (!res.ok) throw new Error('load-failed');
+          return res.text();
+        })
+        .then(function (html) { body.innerHTML = html; })
+        .catch(function () {
+          body.innerHTML = '<div class="section-sub" style="padding:30px 0;text-align:center;color:var(--rust);">Không tải được hợp đồng. Vui lòng thử lại.</div>';
+        });
+    }
+    function closeContractDetail() {
+      document.getElementById('contractDetailOverlay').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { closeBillDetail(); closeContractDetail(); }
+    });
+  </script>
+</div>

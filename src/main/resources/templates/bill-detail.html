@@ -1,0 +1,77 @@
+<div xmlns:th="http://www.thymeleaf.org">
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+    <div class="section-title" style="margin:0;" th:text="'Hóa đơn kỳ ' + ${bill.month}">Hóa đơn</div>
+    <span th:if="${bill.status.name() == 'PAID'}" class="pill pill-moss">Đã thanh toán</span>
+    <span th:if="${bill.status.name() == 'PENDING_CONFIRM'}" class="pill pill-brass">Chờ xác nhận</span>
+    <span th:if="${bill.status.name() == 'OVERDUE'}" class="pill pill-rust">Quá hạn</span>
+    <span th:if="${bill.status.name() == 'UNPAID'}" class="pill pill-gray">Chưa tới hạn</span>
+  </div>
+  <div class="section-sub" th:text="'Phòng ' + ${bill.room.roomNo} + ' · Dãy ' + ${bill.room.block}">Phòng</div>
+
+  <div class="detail-stats">
+    <div class="detail-stat">
+      <div class="stat-label">Tổng tiền</div>
+      <div class="stat-value" th:text="${#numbers.formatInteger(bill.amount, 0, 'COMMA')} + '₫'">0₫</div>
+    </div>
+    <div class="detail-stat">
+      <div class="stat-label">Hạn thanh toán</div>
+      <div class="stat-value mono" th:text="${#temporals.format(bill.dueDate, 'dd/MM/yyyy')}">—</div>
+    </div>
+  </div>
+
+  <div class="detail-section" th:if="${bill.hasBreakdown()}">
+    <div class="section-title">Chi tiết khoản thu</div>
+    <div class="bill-row" th:if="${bill.rentAmount != null}">
+      <div class="bill-room">Tiền thuê phòng</div>
+      <div class="mono" th:text="${#numbers.formatInteger(bill.rentAmount, 0, 'COMMA')} + '₫'">0₫</div>
+    </div>
+    <div class="bill-row" th:if="${bill.electricAmount != null}">
+      <div class="bill-room">Tiền điện</div>
+      <div class="mono" th:text="${#numbers.formatInteger(bill.electricAmount, 0, 'COMMA')} + '₫'">0₫</div>
+    </div>
+    <div class="bill-row" th:if="${bill.waterAmount != null}">
+      <div class="bill-room">Tiền nước</div>
+      <div class="mono" th:text="${#numbers.formatInteger(bill.waterAmount, 0, 'COMMA')} + '₫'">0₫</div>
+    </div>
+    <div class="bill-row" th:if="${bill.serviceAmount != null}">
+      <div class="bill-room">Phí dịch vụ</div>
+      <div class="mono" th:text="${#numbers.formatInteger(bill.serviceAmount, 0, 'COMMA')} + '₫'">0₫</div>
+    </div>
+  </div>
+
+  <div class="detail-section" th:if="${bill.transferProofPath != null}">
+    <div class="section-title">Ảnh chuyển khoản đã tải lên</div>
+    <a th:href="@{${bill.transferProofPath}}" target="_blank">
+      <img th:src="@{${bill.transferProofPath}}" alt="Ảnh chuyển khoản"
+           style="max-width:260px;border-radius:10px;border:1px solid var(--line);display:block;margin-top:6px;">
+    </a>
+  </div>
+
+  <!-- Nguoi thue: neu hoa don chua thanh toan thi cho phep bao da chuyen khoan + dinh kem anh bill -->
+  <div class="detail-section" th:if="${isTenantView and (bill.status.name() == 'OVERDUE' or bill.status.name() == 'UNPAID')}">
+    <div class="section-title">Thanh toán hóa đơn</div>
+    <div class="section-sub">Quét mã QR bên dưới bằng app ngân hàng/ví điện tử để chuyển khoản, sau đó tải ảnh bill lên và xác nhận.</div>
+
+    <!-- Ma QR thanh toan (VietQR) - da dien san so tien va noi dung chuyen khoan -->
+    <div th:if="${showQr}" style="display:flex;flex-direction:column;align-items:center;gap:8px;margin:14px 0;padding:16px;border:1px solid var(--line);border-radius:12px;background:#fff;">
+      <img th:src="${qrImageUrl}" alt="Mã QR thanh toán"
+           style="width:220px;height:220px;object-fit:contain;border-radius:8px;">
+      <div class="section-sub" style="text-align:center;margin:0;">
+        Số tiền: <strong th:text="${#numbers.formatInteger(bill.amount, 0, 'COMMA')} + '₫'">0₫</strong><br>
+        Nội dung chuyển khoản đã được điền sẵn trong mã QR.
+      </div>
+    </div>
+
+    <form method="post" th:action="@{/bills/{id}/report-paid(id=${bill.id})}" enctype="multipart/form-data"
+          style="margin-top:12px;" onsubmit="return confirm('Xác nhận bạn đã chuyển khoản cho hóa đơn này?');">
+      <div class="field">
+        <label>Ảnh bill / chứng từ chuyển khoản (tuỳ chọn)</label>
+        <input type="file" name="proof" accept="image/*">
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn-primary">Tôi đã chuyển khoản</button>
+      </div>
+    </form>
+  </div>
+</div>
