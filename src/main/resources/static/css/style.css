@@ -129,3 +129,13 @@ tbody tr:hover{background:#FAFAF7;}
   .modal-overlay{padding:0;}
   .modal-box{max-width:100%;max-height:100vh;border-radius:0;}
 }
+
+/* Thong bao loi (vd: khong xoa duoc do rang buoc du lieu) - dat ngay duoi topbar */
+.alert-error{
+  display:flex;align-items:center;gap:10px;
+  background:var(--rust-light);color:var(--rust);
+  border:1px solid var(--rust);border-radius:10px;
+  padding:12px 16px;margin-bottom:16px;
+  font-size:13.5px;font-family:'Inter',sans-serif;
+}
+.alert-error::before{content:"⚠";font-size:15px;}

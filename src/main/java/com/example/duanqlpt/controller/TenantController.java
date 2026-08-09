@@ -10,6 +10,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequestMapping("/tenants")
@@ -76,7 +77,14 @@ public class TenantController {
     }
 
     @PostMapping("/{id}/delete")
-    public String delete(@PathVariable Long id) {
+    public String delete(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        // Neu nguoi thue nay dang co tai khoan dang nhap (bang users tro toi qua tenant_id)
+        // thi khong the xoa truc tiep, vi se vi pham khoa ngoai FK_users_tenant.
+        if (userRepository.findByTenant_Id(id).isPresent()) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Không thể xóa: người thuê này đang có tài khoản đăng nhập.");
+            return "redirect:/tenants";
+        }
         tenantRepository.deleteById(id);
         return "redirect:/tenants";
     }

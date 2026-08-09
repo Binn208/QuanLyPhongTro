@@ -39,8 +39,11 @@ public class ContractController {
     }
 
     @GetMapping("/new")
-    public String newForm(Model model) {
+    public String newForm(@RequestParam(required = false) Long roomId,
+                          @RequestParam(required = false) String tenantName, Model model) {
         model.addAttribute("rooms", roomRepository.findAll());
+        model.addAttribute("selectedRoomId", roomId);
+        model.addAttribute("prefillTenantName", tenantName);
         return "contract-form";
     }
 
