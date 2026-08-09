@@ -2,8 +2,11 @@ package com.example.duanqlpt.controller;
 
 import com.example.duanqlpt.entity.Bill;
 import com.example.duanqlpt.entity.Room;
+import com.example.duanqlpt.entity.User;
 import com.example.duanqlpt.repository.BillRepository;
 import com.example.duanqlpt.repository.RoomRepository;
+import com.example.duanqlpt.repository.UserRepository;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,22 +23,49 @@ public class DashboardController {
 
     private final RoomRepository roomRepository;
     private final BillRepository billRepository;
+    private final UserRepository userRepository;
 
-    public DashboardController(RoomRepository roomRepository, BillRepository billRepository) {
+    public DashboardController(RoomRepository roomRepository, BillRepository billRepository, UserRepository userRepository) {
         this.roomRepository = roomRepository;
         this.billRepository = billRepository;
+        this.userRepository = userRepository;
     }
 
     @GetMapping("/")
-    public String dashboard(Model model) {
-        List<Room> rooms = roomRepository.findAll();
-        List<Bill> overdueBills = billRepository.findByStatus(Bill.Status.OVERDUE);
+    public String dashboard(Model model, Authentication authentication) {
+        // Nguoi thue (TENANT) khong co trang tong quan quan ly -> dua ve khu vuc tu quan cua ho
+        boolean isTenant = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_TENANT"));
+        if (isTenant) {
+            return "redirect:/my-room";
+        }
+
+        // STAFF (nhan vien quan ly day) chi xem so lieu cua day minh phu trach
+        billRepository.promoteOverdueBills(); // tu dong chuyen hoa don da qua han tu UNPAID -> OVERDUE
+        String staffBlock;
+        boolean isStaff = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_STAFF"));
+        if (isStaff) {
+            User user = userRepository.findByUsername(authentication.getName()).orElse(null);
+            staffBlock = user != null ? user.getManagedBlock() : null;
+        } else {
+            staffBlock = null;
+        }
+
+        List<Room> rooms = staffBlock != null ? roomRepository.findByBlockOrderByRoomNo(staffBlock) : roomRepository.findAll();
+        List<Bill> overdueBillsAll = billRepository.findByStatus(Bill.Status.OVERDUE);
+        List<Bill> overdueBills = staffBlock != null
+                ? overdueBillsAll.stream().filter(b -> b.getRoom().getBlock().equals(staffBlock)).toList()
+                : overdueBillsAll;
 
         long total = rooms.size();
         long occupied = rooms.stream().filter(r -> r.getStatus() == Room.Status.DA_THUE).count();
         long vacant = total - occupied;
 
-        long revenueExpected = billRepository.findAll().stream().mapToLong(Bill::getAmount).sum();
+        List<Bill> allBillsScope = staffBlock != null
+                ? billRepository.findByRoom_BlockOrderByDueDateDesc(staffBlock)
+                : billRepository.findAll();
+        long revenueExpected = allBillsScope.stream().mapToLong(Bill::getAmount).sum();
         long revenueOverdue = overdueBills.stream().mapToLong(Bill::getAmount).sum();
         long revenueCollected = revenueExpected - revenueOverdue;
 
@@ -48,11 +78,12 @@ public class DashboardController {
             if (r.getStatus() == Room.Status.TRONG) {
                 cssClass = "trong";
             } else {
-                boolean isOverdue = overdueBills.stream().anyMatch(b -> b.getRoom().getId().equals(r.getId()));
+                boolean isOverdue = overdueBillsAll.stream().anyMatch(b -> b.getRoom().getId().equals(r.getId()));
                 cssClass = isOverdue ? "qhan" : "thue";
                 tenantName = (r.getTenants() != null && !r.getTenants().isEmpty())
                         ? r.getTenants().get(0).getFullName() : "—";
             }
+            item.put("id", r.getId());
             item.put("roomNo", r.getRoomNo());
             item.put("cssClass", cssClass);
             item.put("tenantName", tenantName);
@@ -81,6 +112,7 @@ public class DashboardController {
         model.addAttribute("revenueExpected", revenueExpected);
         model.addAttribute("revenueCollected", revenueCollected);
         model.addAttribute("revenueOverdue", revenueOverdue);
+        model.addAttribute("staffBlock", staffBlock);
 
         return "dashboard";
     }

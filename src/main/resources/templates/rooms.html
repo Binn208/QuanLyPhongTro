@@ -13,7 +13,11 @@
 
   <main>
     <div class="topbar">
-      <div><div class="greeting-eyebrow">QUẢN LÝ</div><h1>Phòng trọ</h1></div>
+      <div>
+        <div class="greeting-eyebrow">QUẢN LÝ</div>
+        <h1>Phòng trọ</h1>
+        <div class="section-sub" th:if="${staffBlock != null}" style="margin-top:4px;" th:text="'Bạn đang quản lý dãy ' + ${staffBlock}">Dãy A</div>
+      </div>
       <a class="btn-primary" th:href="@{/rooms/new}" sec:authorize="hasRole('ADMIN')">+ Thêm phòng</a>
     </div>
 
@@ -32,7 +36,8 @@
       <thead><tr><th>Phòng</th><th>Dãy</th><th>Diện tích</th><th>Giá thuê</th><th>Trạng thái</th><th>Người thuê</th><th></th></tr></thead>
       <tbody>
         <tr th:each="r : ${rooms}">
-          <td class="mono" th:text="${r.roomNo}">A101</td>
+          <td class="mono" style="cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);"
+              th:text="${r.roomNo}" th:onclick="'openRoomDetail(' + ${r.id} + ')'">A101</td>
           <td th:text="'Dãy ' + ${r.block}">Dãy A</td>
           <td th:text="${r.area} + ' m²'">20 m²</td>
           <td class="mono" th:text="${#numbers.formatInteger(r.price, 0, 'COMMA')} + '₫'">0₫</td>
@@ -47,10 +52,22 @@
               <button type="submit" class="btn-text danger">Xóa</button>
             </form>
           </td>
+          <td class="actions-cell" sec:authorize="hasRole('STAFF')">
+            <form method="post" th:if="${r.status.name() == 'TRONG'}" th:action="@{/rooms/{id}/status(id=${r.id})}">
+              <input type="hidden" name="status" value="DA_THUE">
+              <button type="submit" class="btn-text">Đánh dấu đã thuê</button>
+            </form>
+            <form method="post" th:unless="${r.status.name() == 'TRONG'}" th:action="@{/rooms/{id}/status(id=${r.id})}">
+              <input type="hidden" name="status" value="TRONG">
+              <button type="submit" class="btn-text">Đánh dấu còn trống</button>
+            </form>
+          </td>
         </tr>
       </tbody>
     </table>
   </main>
 </div>
+
+<div th:replace="~{fragments/room-modal :: modal}"></div>
 </body>
 </html>

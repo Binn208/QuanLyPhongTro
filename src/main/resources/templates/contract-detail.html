@@ -1,0 +1,35 @@
+<div xmlns:th="http://www.thymeleaf.org">
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+    <div class="section-title" style="margin:0;" th:text="'Hợp đồng phòng ' + ${contract.room.roomNo}">Hợp đồng</div>
+    <span th:if="${contract.status.name() == 'ACTIVE'}" class="pill pill-moss">Đang hiệu lực</span>
+    <span th:if="${contract.status.name() == 'EXPIRING'}" class="pill pill-brass">Sắp hết hạn</span>
+    <span th:if="${contract.status.name() == 'ENDED'}" class="pill pill-gray">Đã kết thúc</span>
+  </div>
+  <div class="section-sub" th:text="'Dãy ' + ${contract.room.block}">Dãy A</div>
+
+  <div class="detail-stats">
+    <div class="detail-stat">
+      <div class="stat-label">Ngày bắt đầu</div>
+      <div class="stat-value mono" th:text="${#temporals.format(contract.startDate, 'dd/MM/yyyy')}">—</div>
+    </div>
+    <div class="detail-stat">
+      <div class="stat-label">Ngày kết thúc</div>
+      <div class="stat-value mono" th:text="${#temporals.format(contract.endDate, 'dd/MM/yyyy')}">—</div>
+    </div>
+    <div class="detail-stat">
+      <div class="stat-label">Giá thuê / tháng</div>
+      <div class="stat-value" th:text="${#numbers.formatInteger(contract.room.price, 0, 'COMMA')} + '₫'">0₫</div>
+    </div>
+  </div>
+
+  <div class="detail-section">
+    <div class="section-title">Thông tin hợp đồng</div>
+    <div class="bill-row">
+      <div>
+        <div class="bill-room" th:text="${contract.tenantName}">Tên người thuê</div>
+        <div class="bill-tenant" th:text="'Phòng ' + ${contract.room.roomNo} + ' · ' + ${contract.room.area} + ' m²'">—</div>
+      </div>
+    </div>
+  </div>
+</div>

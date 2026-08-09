@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Trọ An — Phòng của tôi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="app">
+  <div th:replace="~{fragments/sidebar :: sidebar('my-room')}"></div>
+
+  <main>
+    <div class="topbar">
+      <div><div class="greeting-eyebrow" th:text="${#temporals.format(today, 'dd/MM/yyyy')}">Hôm nay</div>
+        <h1>Phòng của tôi</h1>
+      </div>
+      <a class="btn-outline" th:href="@{/my-account}">Tài khoản của tôi</a>
+    </div>
+
+    <div th:if="${noTenant}" class="panel">
+      <div class="section-sub" style="padding:10px 0;">
+        Tài khoản của bạn chưa được gắn với hồ sơ người thuê nào. Vui lòng liên hệ quản trị viên.
+      </div>
+    </div>
+
+    <div th:unless="${noTenant}">
+      <div class="stats-row" style="grid-template-columns:repeat(3,1fr);">
+        <div class="stat-card">
+          <div class="stat-label">Phòng đang thuê</div>
+          <div class="stat-value" th:text="${room.roomNo}">A101</div>
+          <div class="stat-sub" th:text="'Dãy ' + ${room.block} + ' · ' + ${room.area} + ' m²'">Dãy A</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Giá thuê / tháng</div>
+          <div class="stat-value" th:text="${#numbers.formatDecimal(room.price / 1000000.0, 1, 1)} + 'tr'">0tr</div>
+          <div class="stat-sub" th:text="${#numbers.formatInteger(room.price, 0, 'COMMA')} + '₫'">0₫</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Hóa đơn quá hạn <span th:if="${overdueCount > 0}" class="pill pill-rust" th:text="${overdueCount}">0</span></div>
+          <div class="stat-value" th:text="${overdueCount}">0</div>
+          <div class="stat-sub">Cần thanh toán sớm</div>
+        </div>
+      </div>
+
+      <div class="board-grid" style="grid-template-columns:1.4fr 1fr;">
+        <div class="panel">
+          <div class="section-title">Hóa đơn của phòng</div>
+          <div class="section-sub">Lịch sử và tình trạng thanh toán</div>
+          <table>
+            <thead><tr><th>Kỳ</th><th>Số tiền</th><th>Hạn thanh toán</th><th>Trạng thái</th><th></th></tr></thead>
+            <tbody>
+              <tr th:each="b : ${bills}">
+                <td class="mono">
+                  <div th:text="${b.month}">07/2026</div>
+                  <div class="bill-breakdown" th:if="${b.hasBreakdown()}">
+                    <span th:if="${b.rentAmount != null}" th:text="'Thuê ' + ${#numbers.formatInteger(b.rentAmount, 0, 'COMMA')} + '₫'">—</span>
+                    <span th:if="${b.electricAmount != null}" th:text="' · Điện ' + ${#numbers.formatInteger(b.electricAmount, 0, 'COMMA')} + '₫'">—</span>
+                    <span th:if="${b.waterAmount != null}" th:text="' · Nước ' + ${#numbers.formatInteger(b.waterAmount, 0, 'COMMA')} + '₫'">—</span>
+                    <span th:if="${b.serviceAmount != null}" th:text="' · Dịch vụ ' + ${#numbers.formatInteger(b.serviceAmount, 0, 'COMMA')} + '₫'">—</span>
+                  </div>
+                </td>
+                <td class="mono" th:text="${#numbers.formatInteger(b.amount, 0, 'COMMA')} + '₫'">0₫</td>
+                <td class="mono" th:text="${#temporals.format(b.dueDate, 'dd/MM/yyyy')}">—</td>
+                <td>
+                  <span th:if="${b.status.name() == 'PAID'}" class="pill pill-moss">Đã thanh toán</span>
+                  <span th:if="${b.status.name() == 'PENDING_CONFIRM'}" class="pill pill-brass">Chờ xác nhận</span>
+                  <span th:if="${b.status.name() == 'OVERDUE'}" class="pill pill-rust">Quá hạn</span>
+                  <span th:if="${b.status.name() == 'UNPAID'}" class="pill pill-gray">Chưa tới hạn</span>
+                </td>
+                <td class="actions-cell">
+                  <button type="button" class="btn-text" th:onclick="'openBillDetail(' + ${b.id} + ')'">Chi tiết</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel">
+          <div class="section-title">Hợp đồng thuê</div>
+          <div class="section-sub">Thông tin hợp đồng hiện tại</div>
+          <div th:if="${#lists.isEmpty(contracts)}" class="section-sub" style="padding:10px 0;">Chưa có hợp đồng nào.</div>
+          <div class="bill-row" th:each="c : ${contracts}">
+            <div>
+              <div class="bill-room" th:text="'Từ ' + ${#temporals.format(c.startDate, 'dd/MM/yyyy')}">—</div>
+              <div class="bill-tenant" th:text="'Đến ' + ${#temporals.format(c.endDate, 'dd/MM/yyyy')}">—</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span th:if="${c.status.name() == 'ACTIVE'}" class="pill pill-moss">Đang hiệu lực</span>
+              <span th:if="${c.status.name() == 'EXPIRING'}" class="pill pill-brass">Sắp hết hạn</span>
+              <span th:if="${c.status.name() == 'ENDED'}" class="pill pill-gray">Đã kết thúc</span>
+              <button type="button" class="btn-text" th:onclick="'openContractDetail(' + ${c.id} + ')'">Chi tiết</button>
+            </div>
+          </div>
+
+          <div class="section-title" style="margin-top:22px;">Yêu cầu bảo trì</div>
+          <div class="section-sub">
+            Các yêu cầu gần đây · <a th:href="@{/maintenance/new}" style="color:var(--slate);">gửi yêu cầu mới</a>
+          </div>
+          <div th:if="${#lists.isEmpty(requests)}" class="section-sub" style="padding:10px 0;">Chưa có yêu cầu nào.</div>
+          <div class="bill-row" th:each="r : ${requests}" style="align-items:flex-start;">
+            <div>
+              <div class="bill-room" th:text="${r.description}">Nội dung</div>
+              <div class="bill-tenant" th:text="${#temporals.format(r.createdDate, 'dd/MM/yyyy')}">—</div>
+              <div th:if="${r.photoPath != null}">
+                <div class="bill-breakdown" style="margin-top:4px;">Ảnh bạn gửi</div>
+                <a th:href="@{${r.photoPath}}" target="_blank" class="maint-thumb-link">
+                  <img th:src="@{${r.photoPath}}" class="maint-thumb" alt="Ảnh đính kèm">
+                </a>
+              </div>
+              <div th:if="${r.afterPhotoPath != null}">
+                <div class="bill-breakdown" style="margin-top:4px;">Ảnh sau khi sửa</div>
+                <a th:href="@{${r.afterPhotoPath}}" target="_blank" class="maint-thumb-link">
+                  <img th:src="@{${r.afterPhotoPath}}" class="maint-thumb" alt="Ảnh sau khi sửa">
+                </a>
+              </div>
+              <div class="bill-breakdown" th:if="${r.staffNote != null and !#strings.isEmpty(r.staffNote)}"
+                   th:text="'Phản hồi: ' + ${r.staffNote}">—</div>
+            </div>
+            <div>
+              <span th:if="${r.status.name() == 'PENDING'}" class="pill pill-rust">Chờ xử lý</span>
+              <span th:if="${r.status.name() == 'IN_PROGRESS'}" class="pill pill-brass">Đang xử lý</span>
+              <span th:if="${r.status.name() == 'DONE'}" class="pill pill-moss">Đã xong</span>
+            </div>
+          </div>
+
+          <div th:if="${staffContact != null}">
+            <div class="section-title" style="margin-top:22px;">Liên hệ quản lý</div>
+            <div class="section-sub" th:text="'Nhân viên phụ trách dãy ' + ${room.block}">Nhân viên phụ trách</div>
+            <div class="contact-card">
+              <div class="avatar" th:text="${#strings.substring(staffContact.fullName, 0, 1)}">N</div>
+              <div style="flex:1;">
+                <div class="bill-room" th:text="${staffContact.fullName}">Nhân viên</div>
+                <div class="bill-tenant mono" th:text="${staffContact.phone}">—</div>
+              </div>
+              <a th:if="${staffContact.phone != null}" th:href="'tel:' + ${staffContact.phone}" class="btn-outline">Gọi ngay</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div th:replace="~{fragments/tenant-modal :: modal}"></div>
+</body>
+</html>

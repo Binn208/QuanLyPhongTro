@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Trọ An — Tài khoản người thuê</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="app">
+  <div th:replace="~{fragments/sidebar :: sidebar('accounts')}"></div>
+
+  <main>
+    <div class="topbar">
+      <div><div class="greeting-eyebrow">QUẢN LÝ</div>
+        <h1 th:text="'Sửa tài khoản phòng ' + (${account.room != null} ? ${account.room.roomNo} : '')">Sửa tài khoản</h1>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <div class="section-sub" style="margin-bottom:14px;">
+        Trạng thái mở/khóa đăng nhập được tự động đồng bộ theo phòng có người thuê hay không, không sửa được ở đây.
+        Hiện tại:
+        <span th:if="${account.enabled}" class="pill pill-moss">Đăng nhập được</span>
+        <span th:unless="${account.enabled}" class="pill pill-rust">Đã khóa (phòng đang trống)</span>
+      </div>
+
+      <form method="post" th:action="@{/admin/accounts/save}">
+        <input type="hidden" name="id" th:value="${account.id}">
+
+        <div class="field">
+          <label>Tên đăng nhập</label>
+          <input type="text" name="username" th:value="${account.username}" required>
+        </div>
+        <div class="field">
+          <label>Họ tên hiển thị</label>
+          <input type="text" th:value="${account.fullName}" disabled>
+          <div class="section-sub" style="padding:4px 0 0;">Tự động đồng bộ theo người thuê hiện tại của phòng, không sửa trực tiếp được.</div>
+        </div>
+        <div class="field">
+          <label>Số điện thoại</label>
+          <input type="text" name="phone" th:value="${account.phone}">
+        </div>
+        <div class="field">
+          <label>Đặt lại mật khẩu (để trống nếu không đổi)</label>
+          <input type="password" name="password" placeholder="••••••••" autocomplete="new-password">
+        </div>
+
+        <div class="form-actions">
+          <a class="btn-outline" th:href="@{/admin/accounts}">Hủy</a>
+          <button type="submit" class="btn-primary">Lưu</button>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
+</body>
+</html>

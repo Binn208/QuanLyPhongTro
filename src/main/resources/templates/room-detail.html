@@ -1,0 +1,97 @@
+<div xmlns:th="http://www.thymeleaf.org">
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+    <div class="section-title" style="margin:0;" th:text="'Phòng ' + ${room.roomNo}">A101</div>
+    <span th:if="${room.status.name() == 'DA_THUE'}" class="pill pill-moss">Đã cho thuê</span>
+    <span th:unless="${room.status.name() == 'DA_THUE'}" class="pill pill-gray">Còn trống</span>
+  </div>
+  <div class="section-sub" th:text="'Dãy ' + ${room.block}">Dãy A</div>
+
+  <div class="detail-stats">
+    <div class="detail-stat">
+      <div class="stat-label">Diện tích</div>
+      <div class="stat-value" th:text="(${room.area} ?: '—') + ' m²'">20 m²</div>
+    </div>
+    <div class="detail-stat">
+      <div class="stat-label">Giá thuê / tháng</div>
+      <div class="stat-value" th:text="${#numbers.formatInteger(room.price, 0, 'COMMA')} + '₫'">0₫</div>
+    </div>
+    <div class="detail-stat">
+      <div class="stat-label">Người thuê</div>
+      <div class="stat-value" th:text="${#lists.size(tenants)}">0</div>
+    </div>
+  </div>
+
+  <div class="detail-section">
+    <div class="section-title">Người thuê</div>
+    <div class="section-sub">Thông tin người đang ở tại phòng này</div>
+    <div th:if="${#lists.isEmpty(tenants)}" class="section-sub" style="padding:8px 0;">Phòng hiện chưa có người thuê.</div>
+    <div class="tenant-card" th:each="t : ${tenants}">
+      <div>
+        <div class="bill-room" th:text="${t.fullName}">Tên</div>
+        <div class="bill-tenant" th:text="'SĐT: ' + (${t.phone} ?: '—') + '  ·  CCCD: ' + (${t.cccd} ?: '—')">—</div>
+      </div>
+      <div class="bill-days" style="color:var(--text-2);"
+           th:text="${t.moveInDate != null} ? ('Vào ở: ' + ${#temporals.format(t.moveInDate, 'dd/MM/yyyy')}) : '—'">—</div>
+    </div>
+  </div>
+
+  <div class="detail-section">
+    <div class="section-title">Hợp đồng</div>
+    <div class="section-sub">Lịch sử hợp đồng thuê phòng</div>
+    <div th:if="${#lists.isEmpty(contracts)}" class="section-sub" style="padding:8px 0;">Chưa có hợp đồng nào.</div>
+    <div class="bill-row" th:each="c : ${contracts}">
+      <div>
+        <div class="bill-room" th:text="${c.tenantName}">Tên người thuê</div>
+        <div class="bill-tenant"
+             th:text="'Từ ' + ${#temporals.format(c.startDate, 'dd/MM/yyyy')} + ' đến ' + ${#temporals.format(c.endDate, 'dd/MM/yyyy')}">—</div>
+      </div>
+      <div>
+        <span th:if="${c.status.name() == 'ACTIVE'}" class="pill pill-moss">Đang hiệu lực</span>
+        <span th:if="${c.status.name() == 'EXPIRING'}" class="pill pill-brass">Sắp hết hạn</span>
+        <span th:if="${c.status.name() == 'ENDED'}" class="pill pill-gray">Đã kết thúc</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="detail-section">
+    <div class="section-title">Hóa đơn</div>
+    <div class="section-sub">Tiền thuê, điện, nước, dịch vụ theo từng kỳ</div>
+    <div th:if="${#lists.isEmpty(bills)}" class="section-sub" style="padding:8px 0;">Chưa có hóa đơn nào.</div>
+    <div class="bill-row" th:each="b : ${bills}">
+      <div>
+        <div class="bill-room" th:text="'Kỳ ' + ${b.month}">07/2026</div>
+        <div class="bill-breakdown" th:if="${b.hasBreakdown()}">
+          <span th:if="${b.rentAmount != null}" th:text="'Thuê ' + ${#numbers.formatInteger(b.rentAmount, 0, 'COMMA')} + '₫'">—</span>
+          <span th:if="${b.electricAmount != null}" th:text="' · Điện ' + ${#numbers.formatInteger(b.electricAmount, 0, 'COMMA')} + '₫'">—</span>
+          <span th:if="${b.waterAmount != null}" th:text="' · Nước ' + ${#numbers.formatInteger(b.waterAmount, 0, 'COMMA')} + '₫'">—</span>
+          <span th:if="${b.serviceAmount != null}" th:text="' · Dịch vụ ' + ${#numbers.formatInteger(b.serviceAmount, 0, 'COMMA')} + '₫'">—</span>
+        </div>
+        <div class="bill-tenant" th:text="'Hạn: ' + ${#temporals.format(b.dueDate, 'dd/MM/yyyy')}">—</div>
+      </div>
+      <div>
+        <div class="bill-amount" th:text="${#numbers.formatInteger(b.amount, 0, 'COMMA')} + '₫'">0₫</div>
+        <span th:if="${b.status.name() == 'PAID'}" class="pill pill-moss">Đã thanh toán</span>
+        <span th:if="${b.status.name() == 'PENDING_CONFIRM'}" class="pill pill-brass">Chờ xác nhận</span>
+        <span th:if="${b.status.name() == 'OVERDUE'}" class="pill pill-rust">Quá hạn</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="detail-section" th:if="${!#lists.isEmpty(requests)}">
+    <div class="section-title">Yêu cầu bảo trì</div>
+    <div class="section-sub">Các yêu cầu gần đây của phòng này</div>
+    <div class="bill-row" th:each="r : ${requests}">
+      <div>
+        <div class="bill-room" th:text="${r.description}">Nội dung</div>
+        <div class="bill-tenant" th:text="${#temporals.format(r.createdDate, 'dd/MM/yyyy')}">—</div>
+      </div>
+      <div>
+        <span th:if="${r.status.name() == 'PENDING'}" class="pill pill-rust">Chờ xử lý</span>
+        <span th:if="${r.status.name() == 'IN_PROGRESS'}" class="pill pill-brass">Đang xử lý</span>
+        <span th:if="${r.status.name() == 'DONE'}" class="pill pill-moss">Đã xong</span>
+      </div>
+    </div>
+  </div>
+
+</div>
