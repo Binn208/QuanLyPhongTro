@@ -13,7 +13,10 @@
 
   <main>
     <div class="topbar">
-      <div><div class="greeting-eyebrow">QUẢN LÝ</div><h1>Hóa đơn</h1></div>
+      <div>
+        <div class="greeting-eyebrow">QUẢN LÝ</div>
+        <h1>Hóa đơn</h1>
+      </div>
       <a class="btn-primary" th:href="@{/bills/new}" sec:authorize="hasRole('ADMIN')">+ Tạo hóa đơn</a>
     </div>
 
@@ -22,6 +25,7 @@
         <select name="status" onchange="this.form.submit()">
           <option value="">Tất cả trạng thái</option>
           <option value="PAID" th:selected="${selectedStatus == 'PAID'}">Đã thanh toán</option>
+          <option value="PENDING_CONFIRM" th:selected="${selectedStatus == 'PENDING_CONFIRM'}">Chờ xác nhận</option>
           <option value="OVERDUE" th:selected="${selectedStatus == 'OVERDUE'}">Quá hạn</option>
         </select>
       </form>
@@ -39,13 +43,15 @@
           <td class="mono" th:text="${#temporals.format(b.dueDate, 'dd/MM/yyyy')}">—</td>
           <td>
             <span th:if="${b.status.name() == 'PAID'}" class="pill pill-moss">Đã thanh toán</span>
-            <span th:unless="${b.status.name() == 'PAID'}" class="pill pill-rust">Quá hạn</span>
+            <span th:if="${b.status.name() == 'PENDING_CONFIRM'}" class="pill pill-brass">Chờ xác nhận</span>
+            <span th:if="${b.status.name() == 'OVERDUE'}" class="pill pill-rust">Quá hạn</span>
           </td>
-          <td class="actions-cell" sec:authorize="hasRole('ADMIN')">
-            <form th:if="${b.status.name() == 'OVERDUE'}" method="post" th:action="@{/bills/{id}/paid(id=${b.id})}">
-              <button type="submit" class="btn-text">Đánh dấu đã thu</button>
+          <td class="actions-cell" sec:authorize="hasAnyRole('ADMIN','STAFF')">
+            <button type="button" class="btn-text" th:onclick="'openBillDetail(' + ${b.id} + ')'">Chi tiết</button>
+            <form th:if="${b.status.name() != 'PAID'}" method="post" th:action="@{/bills/{id}/paid(id=${b.id})}">
+              <button type="submit" class="btn-text">Xác nhận đã thu</button>
             </form>
-            <form method="post" th:action="@{/bills/{id}/delete(id=${b.id})}" onsubmit="return confirm('Xóa hóa đơn này?');">
+            <form sec:authorize="hasRole('ADMIN')" method="post" th:action="@{/bills/{id}/delete(id=${b.id})}" onsubmit="return confirm('Xóa hóa đơn này?');">
               <button type="submit" class="btn-text danger">Xóa</button>
             </form>
           </td>
@@ -54,5 +60,7 @@
     </table>
   </main>
 </div>
+
+<div th:replace="~{fragments/tenant-modal :: modal}"></div>
 </body>
 </html>

@@ -1,0 +1,41 @@
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="modal">
+  <div class="modal-overlay" id="roomDetailOverlay" onclick="if(event.target === this) closeRoomDetail();">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>Chi tiết phòng</h2>
+        <button type="button" class="modal-close" onclick="closeRoomDetail();" aria-label="Đóng">×</button>
+      </div>
+      <div class="modal-body" id="roomDetailBody">
+        <div class="section-sub" style="padding:30px 0;text-align:center;">Đang tải...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function openRoomDetail(id) {
+      const overlay = document.getElementById('roomDetailOverlay');
+      const body = document.getElementById('roomDetailBody');
+      body.innerHTML = '<div class="section-sub" style="padding:30px 0;text-align:center;">Đang tải...</div>';
+      overlay.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      fetch('/rooms/' + id + '/detail')
+        .then(function (res) {
+          if (!res.ok) throw new Error('load-failed');
+          return res.text();
+        })
+        .then(function (html) { body.innerHTML = html; })
+        .catch(function () {
+          body.innerHTML = '<div class="section-sub" style="padding:30px 0;text-align:center;color:var(--rust);">Không tải được thông tin phòng. Vui lòng thử lại.</div>';
+        });
+    }
+
+    function closeRoomDetail() {
+      document.getElementById('roomDetailOverlay').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeRoomDetail();
+    });
+  </script>
+</div>

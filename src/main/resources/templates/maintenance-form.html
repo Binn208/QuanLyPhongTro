@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Trọ An — Gửi yêu cầu bảo trì</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="app">
+  <div th:replace="~{fragments/sidebar :: sidebar('maintenance')}"></div>
+
+  <main>
+    <div class="topbar">
+      <div><div class="greeting-eyebrow">TỰ QUẢN</div><h1>Gửi yêu cầu bảo trì</h1></div>
+    </div>
+
+    <div class="form-card">
+      <form method="post" th:action="@{/maintenance/save}" enctype="multipart/form-data">
+        <div class="field">
+          <label>Phòng</label>
+          <input type="text" th:value="${room.roomNo}" disabled>
+        </div>
+        <div class="field">
+          <label>Mô tả sự cố</label>
+          <textarea name="description" required rows="4" placeholder="Ví dụ: Vòi nước bị rò rỉ, bóng đèn bị cháy..."
+                    style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-family:'Inter',sans-serif;font-size:13.5px;resize:vertical;"></textarea>
+        </div>
+        <div class="field">
+          <label>Ảnh minh họa (không bắt buộc)</label>
+          <input type="file" name="photo" id="photoInput" accept="image/*" class="file-field" onchange="previewPhoto(event)">
+          <img id="photoPreview" class="photo-preview" alt="Xem trước ảnh">
+        </div>
+
+        <div class="form-actions">
+          <a class="btn-outline" th:href="@{/my-room}">Hủy</a>
+          <button type="submit" class="btn-primary">Gửi yêu cầu</button>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
+<script>
+  function previewPhoto(event) {
+    const file = event.target.files[0];
+    const preview = document.getElementById('photoPreview');
+    if (!file) { preview.style.display = 'none'; return; }
+    preview.src = URL.createObjectURL(file);
+    preview.style.display = 'block';
+  }
+</script>
+</body>
+</html>

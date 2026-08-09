@@ -19,6 +19,7 @@
     </div>
 
     <div class="form-card">
+      <div th:if="${errorMessage}" class="pill pill-rust" style="display:block;margin-bottom:16px;padding:10px 12px;" th:text="${errorMessage}">Lỗi</div>
       <form method="post" th:action="@{/tenants/save}">
         <input type="hidden" name="id" th:value="${tenant.id}">
 
@@ -35,12 +36,15 @@
           <input type="text" name="cccd" th:value="${tenant.cccd}" required>
         </div>
         <div class="field">
-          <label>Phòng</label>
-          <select name="roomId">
+          <label>Phòng (chỉ hiển thị phòng còn trống)</label>
+          <select name="roomId" required>
             <option th:each="r : ${rooms}" th:value="${r.id}"
                     th:selected="${tenant.room != null and tenant.room.id == r.id}"
-                    th:text="${r.roomNo}">A101</option>
+                    th:text="${r.roomNo} + (${r.status.name() == 'TRONG'} ? ' — còn trống' : ' — đang ở')">A101</option>
           </select>
+          <div class="section-sub" th:if="${#lists.isEmpty(rooms)}" style="padding:4px 0 0;">
+            Hiện không còn phòng trống nào. Vào mục "Phòng trọ" để thêm phòng mới hoặc kết thúc hợp đồng phòng khác trước.
+          </div>
         </div>
         <div class="field">
           <label>Ngày vào ở</label>

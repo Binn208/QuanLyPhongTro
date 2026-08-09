@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Trọ An — Tài khoản của tôi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="app">
+  <div th:replace="~{fragments/sidebar :: sidebar('my-account')}"></div>
+
+  <main>
+    <div class="topbar">
+      <div><div class="greeting-eyebrow">TỰ QUẢN</div><h1>Tài khoản của tôi</h1></div>
+    </div>
+
+    <div class="panel" th:if="${updated}" style="border-color:var(--moss);margin-bottom:16px;">
+      <div class="section-sub" style="padding:10px 0;color:var(--moss);">Đã cập nhật thông tin tài khoản.</div>
+    </div>
+    <div class="panel" th:if="${error == 'wrongpassword'}" style="border-color:var(--rust);margin-bottom:16px;">
+      <div class="section-sub" style="padding:10px 0;color:var(--rust);">Mật khẩu hiện tại không đúng, vui lòng thử lại.</div>
+    </div>
+
+    <div class="form-card">
+      <form method="post" th:action="@{/my-account/save}">
+        <div class="field">
+          <label>Tên đăng nhập</label>
+          <input type="text" th:value="${account.username}" disabled>
+        </div>
+        <div class="field">
+          <label>Họ tên</label>
+          <input type="text" name="fullName" th:value="${account.fullName}" required>
+        </div>
+        <div class="field">
+          <label>Số điện thoại</label>
+          <input type="text" name="phone" th:value="${account.phone}">
+        </div>
+
+        <div class="section-title" style="margin-top:6px;">Đổi mật khẩu</div>
+        <div class="section-sub" style="margin-bottom:14px;">Để trống nếu bạn không muốn đổi mật khẩu.</div>
+        <div class="field">
+          <label>Mật khẩu hiện tại</label>
+          <input type="password" name="currentPassword" autocomplete="current-password">
+        </div>
+        <div class="field">
+          <label>Mật khẩu mới</label>
+          <input type="password" name="newPassword" autocomplete="new-password">
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Lưu thay đổi</button>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
+</body>
+</html>

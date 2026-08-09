@@ -2,9 +2,11 @@ package com.example.duanqlpt.config;
 
 import com.example.duanqlpt.entity.*;
 import com.example.duanqlpt.repository.*;
+import com.example.duanqlpt.service.RoomAccountService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
@@ -20,24 +22,33 @@ public class DataInitializer implements CommandLineRunner {
     private final BillRepository billRepository;
     private final ContractRepository contractRepository;
     private final UserRepository userRepository;
+    private final MaintenanceRequestRepository maintenanceRequestRepository;
     private final PasswordEncoder passwordEncoder;
+    private final RoomAccountService roomAccountService;
 
     public DataInitializer(RoomRepository roomRepository, TenantRepository tenantRepository,
                             BillRepository billRepository, ContractRepository contractRepository,
-                            UserRepository userRepository, PasswordEncoder passwordEncoder) {
+                            UserRepository userRepository, MaintenanceRequestRepository maintenanceRequestRepository,
+                            PasswordEncoder passwordEncoder, RoomAccountService roomAccountService) {
         this.roomRepository = roomRepository;
         this.tenantRepository = tenantRepository;
         this.billRepository = billRepository;
         this.contractRepository = contractRepository;
         this.userRepository = userRepository;
+        this.maintenanceRequestRepository = maintenanceRequestRepository;
         this.passwordEncoder = passwordEncoder;
+        this.roomAccountService = roomAccountService;
     }
 
     @Override
+    @Transactional
     public void run(String... args) {
-        seedUsers(); // luon kiem tra rieng, khong phu thuoc vao du lieu phong da nap hay chua
+        seedStaffAccounts(); // luon kiem tra rieng, khong phu thuoc vao du lieu phong da nap hay chua
 
-        if (roomRepository.count() > 0) return; // da co du lieu roi thi khong nap lai
+        if (roomRepository.count() > 0) {
+            seedRoomAccounts(); // phong da co tu lan chay truoc -> dam bao moi phong deu co tai khoan mac dinh
+            return;
+        }
 
         String[][] roomData = {
             // roomNo, block, area, price, status
@@ -101,16 +112,64 @@ public class DataInitializer implements CommandLineRunner {
 
         System.out.println("=== Da nap du lieu mau: " + roomRepository.count() + " phong, "
                 + tenantRepository.count() + " nguoi thue ===");
+
+        seedRoomAccounts();
+        seedMaintenanceRequests();
     }
 
-    // Tao san 2 tai khoan mau (1 ADMIN, 1 USER) neu chua co trong CSDL.
-    // Doi mat khau ngay sau khi chay thu lan dau de dam bao an toan.
-    private void seedUsers() {
+    // Tao san tai khoan ADMIN va 4 tai khoan STAFF (moi nguoi phu trach 1 day A/B/C/D)
+    // neu chua co trong CSDL. Doi mat khau ngay sau khi chay thu lan dau de dam bao an toan.
+    private void seedStaffAccounts() {
         if (userRepository.findByUsername("admin").isEmpty()) {
             userRepository.save(new User("admin", passwordEncoder.encode("admin123"), "Quan tri vien", Role.ADMIN));
         }
-        if (userRepository.findByUsername("user").isEmpty()) {
-            userRepository.save(new User("user", passwordEncoder.encode("user123"), "Nhan vien", Role.USER));
+        seedStaff("staff_a", "Nhan vien day A", "A", "0901111001");
+        seedStaff("staff_b", "Nhan vien day B", "B", "0901111002");
+        seedStaff("staff_c", "Nhan vien day C", "C", "0901111003");
+        seedStaff("staff_d", "Nhan vien day D", "D", "0901111004");
+    }
+
+    private void seedStaff(String username, String fullName, String block, String phone) {
+        if (userRepository.findByUsername(username).isEmpty()) {
+            User u = new User(username, passwordEncoder.encode("staff123"), fullName, Role.STAFF);
+            u.setManagedBlock(block);
+            u.setPhone(phone);
+            userRepository.save(u);
         }
+    }
+
+    // Tao san (hoac dong bo lai) tai khoan dang nhap mac dinh cho TUNG PHONG: moi phong dung 1 tai khoan,
+    // tu dong mo neu phong dang co nguoi thue, tu dong khoa neu phong dang trong.
+    private void seedRoomAccounts() {
+        for (Room room : roomRepository.findAll()) {
+            roomAccountService.ensureAndSync(room);
+        }
+    }
+
+    // Vai yeu cau bao tri mau de demo cho ca 2 phia: nguoi thue va nhan vien
+    private void seedMaintenanceRequests() {
+        if (maintenanceRequestRepository.count() > 0) return;
+
+        roomRepository.findByRoomNo("C305").ifPresent(room -> {
+            Tenant tenant = room.getTenants() != null && !room.getTenants().isEmpty() ? room.getTenants().get(0) : null;
+            MaintenanceRequest req = new MaintenanceRequest(room, tenant, "Vòi nước trong nhà tắm bị rò rỉ, chảy nước liên tục.");
+            maintenanceRequestRepository.save(req);
+        });
+
+        roomRepository.findByRoomNo("B203").ifPresent(room -> {
+            Tenant tenant = room.getTenants() != null && !room.getTenants().isEmpty() ? room.getTenants().get(0) : null;
+            MaintenanceRequest req = new MaintenanceRequest(room, tenant, "Bóng đèn phòng ngủ bị cháy, cần thay mới.");
+            req.setStatus(MaintenanceRequest.Status.IN_PROGRESS);
+            req.setStaffNote("Đã liên hệ thợ điện, dự kiến thay trong ngày mai.");
+            maintenanceRequestRepository.save(req);
+        });
+
+        roomRepository.findByRoomNo("A101").ifPresent(room -> {
+            Tenant tenant = room.getTenants() != null && !room.getTenants().isEmpty() ? room.getTenants().get(0) : null;
+            MaintenanceRequest req = new MaintenanceRequest(room, tenant, "Cửa sổ bị kẹt, khó đóng mở.");
+            req.setStatus(MaintenanceRequest.Status.DONE);
+            req.setStaffNote("Đã sửa xong, tra dầu bản lề.");
+            maintenanceRequestRepository.save(req);
+        });
     }
 }

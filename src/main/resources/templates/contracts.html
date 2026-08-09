@@ -14,7 +14,10 @@
   <main>
     <div class="topbar">
       <div><div class="greeting-eyebrow">QUẢN LÝ</div><h1>Hợp đồng</h1></div>
-      <a class="btn-primary" th:href="@{/contracts/new}" sec:authorize="hasRole('ADMIN')">+ Tạo hợp đồng</a>
+      <div style="display:flex;gap:10px;" sec:authorize="hasRole('ADMIN')">
+        <a class="btn-outline" th:href="@{/contracts/quick-new}">⚡ Tạo nhanh theo CCCD/SĐT</a>
+        <a class="btn-primary" th:href="@{/contracts/new}">+ Tạo hợp đồng</a>
+      </div>
     </div>
 
     <table>
@@ -31,8 +34,14 @@
             <span th:if="${c.status.name() == 'ENDED'}" class="pill pill-gray">Đã kết thúc</span>
           </td>
           <td class="actions-cell" sec:authorize="hasRole('ADMIN')">
-            <form method="post" th:action="@{/contracts/{id}/renew(id=${c.id})}">
-              <button type="submit" class="btn-text">Gia hạn 1 năm</button>
+            <form method="post" th:action="@{/contracts/{id}/renew(id=${c.id})}" style="display:flex;gap:4px;align-items:center;">
+              <select name="months" style="padding:4px 6px;font-size:12px;">
+                <option value="3">3 tháng</option>
+                <option value="6">6 tháng</option>
+                <option value="12" selected>12 tháng</option>
+                <option value="24">24 tháng</option>
+              </select>
+              <button type="submit" class="btn-text">Gia hạn</button>
             </form>
             <form method="post" th:action="@{/contracts/{id}/end(id=${c.id})}" onsubmit="return confirm('Kết thúc hợp đồng này?');">
               <button type="submit" class="btn-text danger">Kết thúc</button>

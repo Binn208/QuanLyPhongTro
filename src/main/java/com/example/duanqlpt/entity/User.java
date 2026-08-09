@@ -22,9 +22,31 @@ public class User {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private Role role = Role.USER;
+    private Role role = Role.TENANT;
 
     private boolean enabled = true;
+
+    // Chi dung cho STAFF: day tro duoc phan cong quan ly (vd: "A"). Null neu la ADMIN/TENANT.
+    @Column(name = "managed_block", length = 5)
+    private String managedBlock;
+
+    // So dien thoai lien he (chu yeu dung cho STAFF/ADMIN de nguoi thue lien he khi can).
+    @Column(length = 20)
+    private String phone;
+
+    // Chi dung cho TENANT: lien ket toi ho so nguoi thue tuong ung. Null neu la ADMIN/STAFF,
+    // hoac neu phong dang bo trong (chua co ai o).
+    @OneToOne
+    @JoinColumn(name = "tenant_id")
+    private Tenant tenant;
+
+    // Tai khoan "mac dinh" gan CO DINH voi MOT phong tro (moi phong 1 tai khoan, tao san khi tao phong).
+    // Khi phong co nguoi thue -> tai khoan duoc mo (enabled=true) va dong bo ten/SDT theo nguoi thue hien tai.
+    // Khi phong bo trong -> tai khoan bi khoa (enabled=false) va khong the dang nhap.
+    // Null neu la ADMIN/STAFF.
+    @OneToOne
+    @JoinColumn(name = "room_id")
+    private Room room;
 
     public User() {}
 
@@ -52,4 +74,16 @@ public class User {
 
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
+
+    public String getManagedBlock() { return managedBlock; }
+    public void setManagedBlock(String managedBlock) { this.managedBlock = managedBlock; }
+
+    public Tenant getTenant() { return tenant; }
+    public void setTenant(Tenant tenant) { this.tenant = tenant; }
+
+    public String getPhone() { return phone; }
+    public void setPhone(String phone) { this.phone = phone; }
+
+    public Room getRoom() { return room; }
+    public void setRoom(Room room) { this.room = room; }
 }
