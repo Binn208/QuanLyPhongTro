@@ -31,8 +31,14 @@
             <span th:if="${c.status.name() == 'ENDED'}" class="pill pill-gray">Đã kết thúc</span>
           </td>
           <td class="actions-cell" sec:authorize="hasRole('ADMIN')">
-            <form method="post" th:action="@{/contracts/{id}/renew(id=${c.id})}">
-              <button type="submit" class="btn-text">Gia hạn 1 năm</button>
+            <form method="post" th:action="@{/contracts/{id}/renew(id=${c.id})}" style="display:flex;align-items:center;gap:4px;">
+              <select name="months" style="padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:transparent;">
+                <option value="3">3 tháng</option>
+                <option value="6">6 tháng</option>
+                <option value="12" selected>12 tháng</option>
+                <option value="24">24 tháng</option>
+              </select>
+              <button type="submit" class="btn-text">Gia hạn</button>
             </form>
             <form method="post" th:action="@{/contracts/{id}/end(id=${c.id})}" onsubmit="return confirm('Kết thúc hợp đồng này?');">
               <button type="submit" class="btn-text danger">Kết thúc</button>

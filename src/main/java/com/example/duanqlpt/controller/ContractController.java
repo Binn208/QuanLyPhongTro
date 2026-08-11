@@ -59,10 +59,15 @@ public class ContractController {
         return "redirect:/contracts";
     }
 
+    // Gia han hop dong theo so thang nguoi dung chon: 3, 6, 12 hoac 24 thang.
+    // Mac dinh 12 thang neu khong truyen (hoac truyen gia tri khong hop le).
+    private static final java.util.Set<Integer> ALLOWED_RENEW_MONTHS = java.util.Set.of(3, 6, 12, 24);
+
     @PostMapping("/{id}/renew")
-    public String renew(@PathVariable Long id) {
+    public String renew(@PathVariable Long id, @RequestParam(defaultValue = "12") Integer months) {
         Contract c = contractRepository.findById(id).orElseThrow();
-        c.setEndDate(c.getEndDate().plusYears(1));
+        int safeMonths = ALLOWED_RENEW_MONTHS.contains(months) ? months : 12;
+        c.setEndDate(c.getEndDate().plusMonths(safeMonths));
         c.setStatus(Contract.Status.ACTIVE);
         contractRepository.save(c);
         return "redirect:/contracts";
