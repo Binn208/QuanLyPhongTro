@@ -27,50 +27,59 @@
 
     <table th:unless="${#lists.isEmpty(requests)}">
       <thead>
-        <tr sec:authorize="hasAnyRole('ADMIN','STAFF')"><th>Phòng</th><th>Người thuê</th><th>Nội dung</th><th>Ngày gửi</th><th>Trạng thái</th><th>Cập nhật</th></tr>
-        <tr sec:authorize="hasRole('TENANT')"><th>Phòng</th><th>Nội dung</th><th>Ngày gửi</th><th>Trạng thái</th><th>Phản hồi</th></tr>
+      <tr sec:authorize="hasAnyRole('ADMIN','STAFF')"><th>Phòng</th><th>Người thuê</th><th>Nội dung</th><th>Ngày gửi</th><th>Trạng thái</th><th>Cập nhật</th></tr>
+      <tr sec:authorize="hasRole('TENANT')"><th>Phòng</th><th>Nội dung</th><th>Ngày gửi</th><th>Trạng thái</th><th>Phản hồi</th></tr>
       </thead>
       <tbody>
-        <tr th:each="req : ${requests}">
-          <td class="mono" th:text="${req.room.roomNo}">A101</td>
-          <td sec:authorize="hasAnyRole('ADMIN','STAFF')" th:text="${req.tenant != null} ? ${req.tenant.fullName} : '—'">—</td>
-          <td>
-            <div th:text="${req.description}">Nội dung</div>
-            <div th:if="${req.photoPath != null}">
-              <div class="bill-breakdown" style="margin-top:4px;">Ảnh người thuê gửi</div>
-              <a th:href="@{${req.photoPath}}" target="_blank" class="maint-thumb-link">
-                <img th:src="@{${req.photoPath}}" class="maint-thumb" alt="Ảnh đính kèm">
-              </a>
-            </div>
-            <div th:if="${req.afterPhotoPath != null}">
-              <div class="bill-breakdown" style="margin-top:4px;">Ảnh sau khi sửa</div>
-              <a th:href="@{${req.afterPhotoPath}}" target="_blank" class="maint-thumb-link">
-                <img th:src="@{${req.afterPhotoPath}}" class="maint-thumb" alt="Ảnh sau khi sửa">
-              </a>
-            </div>
-          </td>
-          <td class="mono" th:text="${#temporals.format(req.createdDate, 'dd/MM/yyyy')}">—</td>
-          <td>
-            <span th:if="${req.status.name() == 'PENDING'}" class="pill pill-rust">Chờ xử lý</span>
-            <span th:if="${req.status.name() == 'IN_PROGRESS'}" class="pill pill-brass">Đang xử lý</span>
-            <span th:if="${req.status.name() == 'DONE'}" class="pill pill-moss">Đã xong</span>
-          </td>
-          <td sec:authorize="hasRole('TENANT')" th:text="${req.staffNote != null} ? ${req.staffNote} : '—'">—</td>
-          <td class="actions-cell" sec:authorize="hasAnyRole('ADMIN','STAFF')">
-            <form method="post" th:action="@{/maintenance/{id}/status(id=${req.id})}" enctype="multipart/form-data"
-                  style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:260px;">
-              <select name="status" style="padding:6px 8px;font-size:12px;">
-                <option value="PENDING" th:selected="${req.status.name() == 'PENDING'}">Chờ xử lý</option>
-                <option value="IN_PROGRESS" th:selected="${req.status.name() == 'IN_PROGRESS'}">Đang xử lý</option>
-                <option value="DONE" th:selected="${req.status.name() == 'DONE'}">Đã xong</option>
-              </select>
-              <input type="text" name="staffNote" placeholder="Ghi chú xử lý" th:value="${req.staffNote}" style="width:140px;padding:6px 8px;font-size:12px;">
-              <label style="font-size:11px;color:var(--text-2);width:100%;">Ảnh sau khi sửa (tuỳ chọn)</label>
-              <input type="file" name="afterPhoto" accept="image/*" style="font-size:11px;width:100%;">
-              <button type="submit" class="btn-text">Cập nhật</button>
-            </form>
-          </td>
-        </tr>
+      <tr th:each="req : ${requests}">
+        <td class="mono" th:text="${req.room.roomNo}">A101</td>
+        <td sec:authorize="hasAnyRole('ADMIN','STAFF')" th:text="${req.tenant != null} ? ${req.tenant.fullName} : '—'">—</td>
+        <td>
+          <div th:text="${req.description}">Nội dung</div>
+          <div th:if="${req.photoPath != null}">
+            <div class="bill-breakdown" style="margin-top:4px;">Ảnh người thuê gửi</div>
+            <a th:href="@{${req.photoPath}}" target="_blank" class="maint-thumb-link">
+              <img th:src="@{${req.photoPath}}" class="maint-thumb" alt="Ảnh đính kèm">
+            </a>
+          </div>
+          <div th:if="${req.afterPhotoPath != null}">
+            <div class="bill-breakdown" style="margin-top:4px;">Ảnh sau khi sửa</div>
+            <a th:href="@{${req.afterPhotoPath}}" target="_blank" class="maint-thumb-link">
+              <img th:src="@{${req.afterPhotoPath}}" class="maint-thumb" alt="Ảnh sau khi sửa">
+            </a>
+          </div>
+        </td>
+        <td class="mono" th:text="${#temporals.format(req.createdDate, 'dd/MM/yyyy')}">—</td>
+        <td>
+          <span th:if="${req.status.name() == 'PENDING'}" class="pill pill-rust">Chờ xử lý</span>
+          <span th:if="${req.status.name() == 'IN_PROGRESS'}" class="pill pill-brass">Đang xử lý</span>
+          <span th:if="${req.status.name() == 'DONE'}" class="pill pill-moss">Đã xong</span>
+        </td>
+        <td sec:authorize="hasRole('TENANT')">
+          <form th:action="@{/maintenance/{id}/delete(id=${req.id})}"
+                method="post"
+                onsubmit="return confirm('Bạn có chắc muốn xóa yêu cầu này không?');">
+
+            <button type="submit">🗑 Xóa</button>
+
+          </form>
+        </td>
+        <td sec:authorize="hasRole('TENANT')" th:text="${req.staffNote != null} ? ${req.staffNote} : '—'">—</td>
+        <td class="actions-cell" sec:authorize="hasAnyRole('ADMIN','STAFF')">
+          <form method="post" th:action="@{/maintenance/{id}/status(id=${req.id})}" enctype="multipart/form-data"
+                style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:260px;">
+            <select name="status" style="padding:6px 8px;font-size:12px;">
+              <option value="PENDING" th:selected="${req.status.name() == 'PENDING'}">Chờ xử lý</option>
+              <option value="IN_PROGRESS" th:selected="${req.status.name() == 'IN_PROGRESS'}">Đang xử lý</option>
+              <option value="DONE" th:selected="${req.status.name() == 'DONE'}">Đã xong</option>
+            </select>
+            <input type="text" name="staffNote" placeholder="Ghi chú xử lý" th:value="${req.staffNote}" style="width:140px;padding:6px 8px;font-size:12px;">
+            <label style="font-size:11px;color:var(--text-2);width:100%;">Ảnh sau khi sửa (tuỳ chọn)</label>
+            <input type="file" name="afterPhoto" accept="image/*" style="font-size:11px;width:100%;">
+            <button type="submit" class="btn-text">Cập nhật</button>
+          </form>
+        </td>
+      </tr>
       </tbody>
     </table>
   </main>
