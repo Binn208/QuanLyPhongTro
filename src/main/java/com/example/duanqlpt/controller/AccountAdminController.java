@@ -5,12 +5,14 @@ import com.example.duanqlpt.entity.Tenant;
 import com.example.duanqlpt.entity.User;
 import com.example.duanqlpt.repository.TenantRepository;
 import com.example.duanqlpt.repository.UserRepository;
+import com.example.duanqlpt.service.PasswordCipher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -24,17 +26,26 @@ public class AccountAdminController {
     private final UserRepository userRepository;
     private final TenantRepository tenantRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PasswordCipher passwordCipher;
 
     public AccountAdminController(UserRepository userRepository, TenantRepository tenantRepository,
-                                   PasswordEncoder passwordEncoder) {
+                                  PasswordEncoder passwordEncoder, PasswordCipher passwordCipher) {
         this.userRepository = userRepository;
         this.tenantRepository = tenantRepository;
         this.passwordEncoder = passwordEncoder;
+        this.passwordCipher = passwordCipher;
     }
 
     @GetMapping
     public String list(Model model) {
-        model.addAttribute("accounts", userRepository.findByRoleOrderByFullName(Role.TENANT));
+        List<User> accounts = userRepository.findByRoleOrderByFullName(Role.TENANT);
+        // Giai ma san mat khau o phia Java, KHONG goi bean tu trong template, vi Thymeleaf 3.1
+        // tro len chan viec goi truc tiep bean Spring (@beanName) trong bieu thuc SpEL cua template.
+        Map<Long, String> decryptedPasswords = accounts.stream()
+                .filter(a -> a.getPasswordPlainEnc() != null)
+                .collect(Collectors.toMap(User::getId, a -> passwordCipher.decrypt(a.getPasswordPlainEnc())));
+        model.addAttribute("accounts", accounts);
+        model.addAttribute("decryptedPasswords", decryptedPasswords);
         return "admin-accounts";
     }
 
@@ -57,11 +68,11 @@ public class AccountAdminController {
 
     @PostMapping("/save")
     public String save(@RequestParam(required = false) Long id,
-                        @RequestParam String username,
-                        @RequestParam String fullName,
-                        @RequestParam(required = false) String phone,
-                        @RequestParam(required = false) Long tenantId,
-                        @RequestParam(required = false) String password) {
+                       @RequestParam String username,
+                       @RequestParam String fullName,
+                       @RequestParam(required = false) String phone,
+                       @RequestParam(required = false) Long tenantId,
+                       @RequestParam(required = false) String password) {
         User account;
         if (id != null) {
             account = userRepository.findById(id).orElseThrow();
@@ -74,6 +85,7 @@ public class AccountAdminController {
             // Chi doi mat khau neu ADMIN co nhap mat khau moi
             if (password != null && !password.isBlank()) {
                 account.setPassword(passwordEncoder.encode(password));
+                account.setPasswordPlainEnc(passwordCipher.encrypt(password));
             }
         } else {
             account = new User();
@@ -82,7 +94,9 @@ public class AccountAdminController {
             account.setPhone(phone);
             account.setRole(Role.TENANT);
             account.setEnabled(true);
-            account.setPassword(passwordEncoder.encode(password != null && !password.isBlank() ? password : "tenant123"));
+            String initialPassword = (password != null && !password.isBlank()) ? password : "tenant123";
+            account.setPassword(passwordEncoder.encode(initialPassword));
+            account.setPasswordPlainEnc(passwordCipher.encrypt(initialPassword));
             if (tenantId != null) {
                 Tenant tenant = tenantRepository.findById(tenantId).orElseThrow();
                 account.setTenant(tenant);

@@ -17,6 +17,11 @@ public class User {
     @Column(nullable = false)
     private String password;
 
+    // Ban sao mat khau ma hoa 2 chieu (AES/GCM) CHI de ADMIN xem lai mat khau goc.
+    // Xem PasswordCipher. Khong dung field nay de dang nhap.
+    @Column(name = "password_plain_enc", length = 255)
+    private String passwordPlainEnc;
+
     @Column(name = "full_name")
     private String fullName;
 
@@ -56,6 +61,9 @@ public class User {
 
     public String getPassword() { return password; }
     public void setPassword(String password) { this.password = password; }
+
+    public String getPasswordPlainEnc() { return passwordPlainEnc; }
+    public void setPasswordPlainEnc(String passwordPlainEnc) { this.passwordPlainEnc = passwordPlainEnc; }
 
     public String getFullName() { return fullName; }
     public void setFullName(String fullName) { this.fullName = fullName; }

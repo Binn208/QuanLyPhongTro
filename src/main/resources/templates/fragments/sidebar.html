@@ -17,6 +17,7 @@
     <!-- Quan ly tai khoan dang nhap cua nguoi thue: chi ADMIN -->
     <th:block sec:authorize="hasRole('ADMIN')">
       <a th:href="@{/admin/accounts}" class="nav-item" th:classappend="${active == 'accounts'} ? ' active'">Tài khoản người thuê</a>
+      <a th:href="@{/my-account}" class="nav-item" th:classappend="${active == 'my-account'} ? ' active'">Tài khoản của tôi</a>
     </th:block>
 
     <!-- Menu cho TENANT (nguoi thue tu quan) -->

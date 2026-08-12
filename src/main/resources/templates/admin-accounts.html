@@ -22,27 +22,34 @@
     </div>
 
     <table th:unless="${#lists.isEmpty(accounts)}">
-      <thead><tr><th>Tên đăng nhập</th><th>Họ tên</th><th>Số điện thoại</th><th>Phòng</th><th>Trạng thái</th><th></th></tr></thead>
+      <thead><tr><th>Tên đăng nhập</th><th>Họ tên</th><th>Mật khẩu</th><th>Số điện thoại</th><th>Phòng</th><th>Trạng thái</th><th></th></tr></thead>
       <tbody>
-        <tr th:each="a : ${accounts}">
-          <td class="mono" th:text="${a.username}">tenant1</td>
-          <td th:text="${a.fullName}">Tên</td>
-          <td class="mono" th:text="${a.phone} ?: '—'">SĐT</td>
-          <td class="mono" th:text="${a.tenant != null and a.tenant.room != null} ? ${a.tenant.room.roomNo} : '—'">Phòng</td>
-          <td>
-            <span th:if="${a.enabled}" class="pill pill-moss">Đang hoạt động</span>
-            <span th:unless="${a.enabled}" class="pill pill-rust">Đã khóa</span>
-          </td>
-          <td class="actions-cell">
-            <a class="btn-text" th:href="@{/admin/accounts/{id}/edit(id=${a.id})}">Sửa</a>
-            <form method="post" th:action="@{/admin/accounts/{id}/toggle(id=${a.id})}">
-              <button type="submit" class="btn-text" th:text="${a.enabled} ? 'Khóa' : 'Mở khóa'">Khóa</button>
-            </form>
-            <form method="post" th:action="@{/admin/accounts/{id}/delete(id=${a.id})}" onsubmit="return confirm('Xóa tài khoản này? Người thuê sẽ không đăng nhập được nữa.');">
-              <button type="submit" class="btn-text danger">Xóa</button>
-            </form>
-          </td>
-        </tr>
+      <tr th:each="a : ${accounts}">
+        <td class="mono" th:text="${a.username}">tenant1</td>
+        <td th:text="${a.fullName}">Tên</td>
+        <td class="mono">
+          <span th:if="${decryptedPasswords[a.id] == null}">—</span>
+          <span th:unless="${decryptedPasswords[a.id] == null}"
+                th:attr="data-plain=${decryptedPasswords[a.id]}"
+                onclick="const s=this; s.textContent = s.textContent==='••••••••' ? s.dataset.plain : '••••••••';"
+                style="cursor:pointer;" title="Bấm để hiện/ẩn">••••••••</span>
+        </td>
+        <td class="mono" th:text="${a.phone} ?: '—'">SĐT</td>
+        <td class="mono" th:text="${a.tenant != null and a.tenant.room != null} ? ${a.tenant.room.roomNo} : '—'">Phòng</td>
+        <td>
+          <span th:if="${a.enabled}" class="pill pill-moss">Đang hoạt động</span>
+          <span th:unless="${a.enabled}" class="pill pill-rust">Đã khóa</span>
+        </td>
+        <td class="actions-cell">
+          <a class="btn-text" th:href="@{/admin/accounts/{id}/edit(id=${a.id})}">Sửa</a>
+          <form method="post" th:action="@{/admin/accounts/{id}/toggle(id=${a.id})}">
+            <button type="submit" class="btn-text" th:text="${a.enabled} ? 'Khóa' : 'Mở khóa'">Khóa</button>
+          </form>
+          <form method="post" th:action="@{/admin/accounts/{id}/delete(id=${a.id})}" onsubmit="return confirm('Xóa tài khoản này? Người thuê sẽ không đăng nhập được nữa.');">
+            <button type="submit" class="btn-text danger">Xóa</button>
+          </form>
+        </td>
+      </tr>
       </tbody>
     </table>
   </main>
