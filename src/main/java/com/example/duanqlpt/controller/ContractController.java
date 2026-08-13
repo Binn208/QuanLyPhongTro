@@ -60,8 +60,19 @@ public class ContractController {
     public String save(@RequestParam Long roomId,
                         @RequestParam String tenantName,
                         @RequestParam String startDate,
-                        @RequestParam String endDate) {
+                        @RequestParam String endDate,
+                        Model model) {
         Room room = roomRepository.findById(roomId).orElseThrow();
+
+        // Moi phong chi duoc phep co 1 hop dong ACTIVE tai 1 thoi diem: khong cho tao them
+        // hop dong thu 2 cho cung 1 phong, phai dung "Gia han" tren hop dong dang co.
+        if (hasActiveContract(room)) {
+            model.addAttribute("rooms", roomRepository.findAll());
+            model.addAttribute("errorMessage", "Phòng " + room.getRoomNo() +
+                    " đã có hợp đồng đang hiệu lực. Vui lòng gia hạn hợp đồng hiện tại thay vì tạo hợp đồng mới.");
+            return "contract-form";
+        }
+
         Contract contract = new Contract(room, tenantName, LocalDate.parse(startDate),
                 LocalDate.parse(endDate), Contract.Status.ACTIVE);
         contractRepository.save(contract);
@@ -86,10 +97,12 @@ public class ContractController {
     @PostMapping("/{id}/end")
     public String end(@PathVariable Long id) {
         Contract c = contractRepository.findById(id).orElseThrow();
-        c.setStatus(Contract.Status.ENDED);
-        contractRepository.save(c);
-
         Room room = c.getRoom();
+
+        // Bam "Ket thuc" se XOA HAN hop dong nay (khong chi doi trang thai sang ENDED),
+        // de phong ngay lap tuc duoc coi la khong con hop dong nao va co the tao hop dong moi.
+        contractRepository.delete(c);
+
         // Chi tra phong ve TRONG neu phong khong con nguoi thue nao khac dang o
         boolean stillOccupied = !tenantRepository.findByRoom(room).isEmpty();
         if (!stillOccupied) {
@@ -142,13 +155,27 @@ public class ContractController {
     @PostMapping("/quick-save")
     public String quickSave(@RequestParam Long tenantId,
                              @RequestParam int months,
-                             @RequestParam(required = false) String startDate) {
+                             @RequestParam(required = false) String startDate,
+                             Model model) {
         Tenant tenant = tenantRepository.findById(tenantId)
                 .orElseThrow(() -> new IllegalArgumentException("Khong tim thay nguoi thue id=" + tenantId));
         Room room = tenant.getRoom();
         if (room == null) {
             throw new IllegalArgumentException("Nguoi thue chua duoc gan phong");
         }
+
+        // Moi phong chi duoc phep co 1 hop dong ACTIVE: neu phong da co hop dong dang hieu luc
+        // thi khong tao them, phai gia han hop dong hien tai o trang /contracts.
+        if (hasActiveContract(room)) {
+            model.addAttribute("allowedMonths", ALLOWED_MONTHS);
+            model.addAttribute("tenant", tenant);
+            model.addAttribute("fromTenantId", tenantId);
+            model.addAttribute("notFound", true);
+            model.addAttribute("errorMessage", "Phòng " + room.getRoomNo() +
+                    " đã có hợp đồng đang hiệu lực. Vui lòng vào mục Hợp đồng để gia hạn thay vì tạo mới.");
+            return "contract-quick-form";
+        }
+
         int safeMonths = isAllowedMonths(months) ? months : 12;
         LocalDate start = (startDate != null && !startDate.isBlank()) ? LocalDate.parse(startDate) : LocalDate.now();
 
@@ -166,6 +193,12 @@ public class ContractController {
         return tenantRepository.findFirstByCccd(query)
                 .or(() -> tenantRepository.findFirstByPhone(query))
                 .orElse(null);
+    }
+
+    // Phong da co hop dong dang hieu luc (ACTIVE/EXPIRING) hay chua - dung de chan tao hop dong thu 2.
+    private boolean hasActiveContract(Room room) {
+        return contractRepository.findByRoomOrderByStartDateDesc(room).stream()
+                .anyMatch(c -> c.getStatus() == Contract.Status.ACTIVE || c.getStatus() == Contract.Status.EXPIRING);
     }
 
     private boolean isAllowedMonths(int months) {

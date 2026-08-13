@@ -17,6 +17,7 @@
     </div>
 
     <div class="form-card">
+      <div th:if="${errorMessage}" class="pill pill-rust" style="display:block;margin-bottom:16px;padding:10px 12px;" th:text="${errorMessage}">Lỗi</div>
       <form method="post" th:action="@{/contracts/save}">
         <div class="field">
           <label>Phòng</label>

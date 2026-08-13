@@ -84,9 +84,13 @@ public class TenantController {
         Room newRoom = roomRepository.findById(roomId)
                 .orElseThrow(() -> new IllegalArgumentException("Khong tim thay phong id=" + roomId));
 
-        // Phong moi chon phai dang trong, tru khi do chinh la phong hien tai cua nguoi thue nay
+        // Phong moi chon phai dang trong, tru khi do chinh la phong hien tai cua nguoi thue nay.
+        // Kiem tra THAT SU con nguoi thue nao khac dang o phong do khong (khong chi dua vao
+        // Room.status, vi status co the bi lech du lieu) - dam bao MOI PHONG CHI 1 NGUOI O.
         boolean sameRoom = oldRoom != null && oldRoom.getId().equals(newRoom.getId());
-        if (!sameRoom && newRoom.getStatus() == Room.Status.DA_THUE) {
+        boolean roomTakenByOther = tenantRepository.findByRoom(newRoom).stream()
+                .anyMatch(t -> !t.getId().equals(tenant.getId()));
+        if (!sameRoom && (newRoom.getStatus() == Room.Status.DA_THUE || roomTakenByOther)) {
             model.addAttribute("tenant", tenant);
             List<Room> selectableRooms = new ArrayList<>(roomRepository.findByStatusOrderByRoomNo(Room.Status.TRONG));
             if (oldRoom != null) selectableRooms.add(oldRoom);
@@ -125,6 +129,14 @@ public class TenantController {
         Tenant tenant = tenantRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Khong tim thay nguoi thue id=" + id));
         Room room = tenant.getRoom();
+
+        // Go lien ket truoc khi xoa: tai khoan dang nhap mac dinh cua phong (users.tenant_id) van
+        // dang tro toi nguoi thue nay, neu xoa thang se bi loi rang buoc khoa ngoai (FK) o SQL Server.
+        userRepository.findByTenant_Id(id).ifPresent(account -> {
+            account.setTenant(null);
+            userRepository.save(account);
+        });
+
         tenantRepository.deleteById(id);
 
         // Neu day la nguoi thue cuoi cung cua phong thi tra phong ve trang thai TRONG + khoa tai khoan
