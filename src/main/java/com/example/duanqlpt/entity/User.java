@@ -17,11 +17,6 @@ public class User {
     @Column(nullable = false)
     private String password;
 
-    // Ban sao mat khau ma hoa 2 chieu (AES/GCM) CHI de ADMIN xem lai mat khau goc.
-    // Xem PasswordCipher. Khong dung field nay de dang nhap.
-    @Column(name = "password_plain_enc", length = 255)
-    private String passwordPlainEnc;
-
     @Column(name = "full_name")
     private String fullName;
 
@@ -39,10 +34,19 @@ public class User {
     @Column(length = 20)
     private String phone;
 
-    // Chi dung cho TENANT: lien ket toi ho so nguoi thue tuong ung. Null neu la ADMIN/STAFF.
+    // Chi dung cho TENANT: lien ket toi ho so nguoi thue tuong ung. Null neu la ADMIN/STAFF,
+    // hoac neu phong dang bo trong (chua co ai o).
     @OneToOne
     @JoinColumn(name = "tenant_id")
     private Tenant tenant;
+
+    // Tai khoan "mac dinh" gan CO DINH voi MOT phong tro (moi phong 1 tai khoan, tao san khi tao phong).
+    // Khi phong co nguoi thue -> tai khoan duoc mo (enabled=true) va dong bo ten/SDT theo nguoi thue hien tai.
+    // Khi phong bo trong -> tai khoan bi khoa (enabled=false) va khong the dang nhap.
+    // Null neu la ADMIN/STAFF.
+    @OneToOne
+    @JoinColumn(name = "room_id")
+    private Room room;
 
     public User() {}
 
@@ -62,9 +66,6 @@ public class User {
     public String getPassword() { return password; }
     public void setPassword(String password) { this.password = password; }
 
-    public String getPasswordPlainEnc() { return passwordPlainEnc; }
-    public void setPasswordPlainEnc(String passwordPlainEnc) { this.passwordPlainEnc = passwordPlainEnc; }
-
     public String getFullName() { return fullName; }
     public void setFullName(String fullName) { this.fullName = fullName; }
 
@@ -82,4 +83,7 @@ public class User {
 
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
+
+    public Room getRoom() { return room; }
+    public void setRoom(Room room) { this.room = room; }
 }

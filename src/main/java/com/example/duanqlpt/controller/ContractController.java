@@ -2,10 +2,13 @@ package com.example.duanqlpt.controller;
 
 import com.example.duanqlpt.entity.Contract;
 import com.example.duanqlpt.entity.Room;
+import com.example.duanqlpt.entity.Tenant;
 import com.example.duanqlpt.entity.User;
 import com.example.duanqlpt.repository.ContractRepository;
 import com.example.duanqlpt.repository.RoomRepository;
+import com.example.duanqlpt.repository.TenantRepository;
 import com.example.duanqlpt.repository.UserRepository;
+import com.example.duanqlpt.service.RoomAccountService;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -17,14 +20,23 @@ import java.time.LocalDate;
 @RequestMapping("/contracts")
 public class ContractController {
 
+    // Cac moc gia han / thoi han hop dong duoc phep chon: 3, 6, 12, 24 thang
+    private static final int[] ALLOWED_MONTHS = {3, 6, 12, 24};
+
     private final ContractRepository contractRepository;
     private final RoomRepository roomRepository;
+    private final TenantRepository tenantRepository;
     private final UserRepository userRepository;
+    private final RoomAccountService roomAccountService;
 
-    public ContractController(ContractRepository contractRepository, RoomRepository roomRepository, UserRepository userRepository) {
+    public ContractController(ContractRepository contractRepository, RoomRepository roomRepository,
+                               TenantRepository tenantRepository, UserRepository userRepository,
+                               RoomAccountService roomAccountService) {
         this.contractRepository = contractRepository;
         this.roomRepository = roomRepository;
+        this.tenantRepository = tenantRepository;
         this.userRepository = userRepository;
+        this.roomAccountService = roomAccountService;
     }
 
     // STAFF (nhan vien quan ly day) chi xem duoc hop dong cua cac phong trong day minh phu trach.
@@ -39,11 +51,8 @@ public class ContractController {
     }
 
     @GetMapping("/new")
-    public String newForm(@RequestParam(required = false) Long roomId,
-                          @RequestParam(required = false) String tenantName, Model model) {
+    public String newForm(Model model) {
         model.addAttribute("rooms", roomRepository.findAll());
-        model.addAttribute("selectedRoomId", roomId);
-        model.addAttribute("prefillTenantName", tenantName);
         return "contract-form";
     }
 
@@ -59,15 +68,16 @@ public class ContractController {
         return "redirect:/contracts";
     }
 
-    // Gia han hop dong theo so thang nguoi dung chon: 3, 6, 12 hoac 24 thang.
-    // Mac dinh 12 thang neu khong truyen (hoac truyen gia tri khong hop le).
-    private static final java.util.Set<Integer> ALLOWED_RENEW_MONTHS = java.util.Set.of(3, 6, 12, 24);
-
+    // Gia han hop dong them 3 / 6 / 12 / 24 thang tinh tu ngay ket thuc hien tai
+    // (neu hop dong da het han, tinh tu hom nay de tranh ngay ket thuc bi lui ve qua khu)
     @PostMapping("/{id}/renew")
-    public String renew(@PathVariable Long id, @RequestParam(defaultValue = "12") Integer months) {
+    public String renew(@PathVariable Long id, @RequestParam(defaultValue = "12") int months) {
         Contract c = contractRepository.findById(id).orElseThrow();
-        int safeMonths = ALLOWED_RENEW_MONTHS.contains(months) ? months : 12;
-        c.setEndDate(c.getEndDate().plusMonths(safeMonths));
+        int safeMonths = isAllowedMonths(months) ? months : 12;
+
+        LocalDate base = (c.getEndDate() != null && c.getEndDate().isAfter(LocalDate.now()))
+                ? c.getEndDate() : LocalDate.now();
+        c.setEndDate(base.plusMonths(safeMonths));
         c.setStatus(Contract.Status.ACTIVE);
         contractRepository.save(c);
         return "redirect:/contracts";
@@ -80,10 +90,87 @@ public class ContractController {
         contractRepository.save(c);
 
         Room room = c.getRoom();
-        room.setStatus(Room.Status.TRONG);
-        roomRepository.save(room);
+        // Chi tra phong ve TRONG neu phong khong con nguoi thue nao khac dang o
+        boolean stillOccupied = !tenantRepository.findByRoom(room).isEmpty();
+        if (!stillOccupied) {
+            room.setStatus(Room.Status.TRONG);
+            roomRepository.save(room);
+        }
+        roomAccountService.syncByRoomId(room.getId());
 
         return "redirect:/contracts";
+    }
+
+    // ===== Tao nhanh hop dong dua tren CCCD / SDT nguoi thue =====
+
+    // Vao trang nay theo 2 cach:
+    // 1) tenantId: bam nut "Hợp đồng nhanh" ngay tren dong nguoi thue o trang Quan ly nguoi thue (/tenants)
+    //    -> lay thang thong tin nguoi thue do, khong can nhap lai.
+    // 2) query (CCCD/SDT): nhap thu cong de tim nguoi thue (giu lai de linh hoat khi khong nho la ai bam vao).
+    @GetMapping("/quick-new")
+    public String quickNewForm(@RequestParam(required = false) Long tenantId,
+                                @RequestParam(required = false) String query, Model model) {
+        model.addAttribute("query", query);
+        model.addAttribute("allowedMonths", ALLOWED_MONTHS);
+        model.addAttribute("fromTenantId", tenantId);
+
+        Tenant tenant = null;
+        if (tenantId != null) {
+            tenant = tenantRepository.findById(tenantId).orElse(null);
+            if (tenant == null) {
+                model.addAttribute("notFound", true);
+                model.addAttribute("errorMessage", "Không tìm thấy người thuê đã chọn.");
+            }
+        } else if (query != null && !query.isBlank()) {
+            tenant = findTenantByCccdOrPhone(query.trim());
+            if (tenant == null) {
+                model.addAttribute("notFound", true);
+            }
+        }
+
+        if (tenant != null) {
+            if (tenant.getRoom() == null) {
+                model.addAttribute("notFound", true);
+                model.addAttribute("errorMessage", "Người thuê \"" + tenant.getFullName() + "\" chưa được gán vào phòng nào.");
+            } else {
+                model.addAttribute("tenant", tenant);
+            }
+        }
+        return "contract-quick-form";
+    }
+
+    @PostMapping("/quick-save")
+    public String quickSave(@RequestParam Long tenantId,
+                             @RequestParam int months,
+                             @RequestParam(required = false) String startDate) {
+        Tenant tenant = tenantRepository.findById(tenantId)
+                .orElseThrow(() -> new IllegalArgumentException("Khong tim thay nguoi thue id=" + tenantId));
+        Room room = tenant.getRoom();
+        if (room == null) {
+            throw new IllegalArgumentException("Nguoi thue chua duoc gan phong");
+        }
+        int safeMonths = isAllowedMonths(months) ? months : 12;
+        LocalDate start = (startDate != null && !startDate.isBlank()) ? LocalDate.parse(startDate) : LocalDate.now();
+
+        Contract contract = new Contract(room, tenant.getFullName(), start, start.plusMonths(safeMonths), Contract.Status.ACTIVE);
+        contractRepository.save(contract);
+
+        room.setStatus(Room.Status.DA_THUE);
+        roomRepository.save(room);
+        roomAccountService.ensureAndSync(room);
+
+        return "redirect:/contracts";
+    }
+
+    private Tenant findTenantByCccdOrPhone(String query) {
+        return tenantRepository.findFirstByCccd(query)
+                .or(() -> tenantRepository.findFirstByPhone(query))
+                .orElse(null);
+    }
+
+    private boolean isAllowedMonths(int months) {
+        for (int m : ALLOWED_MONTHS) if (m == months) return true;
+        return false;
     }
 
     private String managedBlockOf(Authentication authentication) {

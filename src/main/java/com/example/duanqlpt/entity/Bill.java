@@ -2,6 +2,7 @@ package com.example.duanqlpt.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "bills")
@@ -49,6 +50,11 @@ public class Bill {
     @Column(name = "transfer_proof_path", length = 255)
     private String transferProofPath;
 
+    // Thoi diem nguoi thue bam "Toi da chuyen khoan" (ngay/gio bao thanh toan), de ben admin
+    // biet chinh xac ngay chuyen khoan khi xac nhan/doi chieu. Null neu chua bao gio bao thanh toan.
+    @Column(name = "transfer_submitted_at")
+    private LocalDateTime transferSubmittedAt;
+
     public Bill() {}
 
     public Bill(Room room, String month, Long amount, LocalDate dueDate, Status status) {
@@ -91,6 +97,9 @@ public class Bill {
 
     public String getTransferProofPath() { return transferProofPath; }
     public void setTransferProofPath(String transferProofPath) { this.transferProofPath = transferProofPath; }
+
+    public LocalDateTime getTransferSubmittedAt() { return transferSubmittedAt; }
+    public void setTransferSubmittedAt(LocalDateTime transferSubmittedAt) { this.transferSubmittedAt = transferSubmittedAt; }
 
     // Co du lieu chi tiet dien/nuoc/dich vu hay khong (de giao dien quyet dinh hien thi bang chi tiet hay chi tong tien)
     public boolean hasBreakdown() {

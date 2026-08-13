@@ -42,27 +42,39 @@
 
   <div class="detail-section" th:if="${bill.transferProofPath != null}">
     <div class="section-title">Ảnh chuyển khoản đã tải lên</div>
+    <div class="section-sub" th:if="${bill.transferSubmittedAt != null}"
+         th:text="'Người thuê báo đã chuyển khoản lúc ' + ${#temporals.format(bill.transferSubmittedAt, 'HH:mm dd/MM/yyyy')}">—</div>
     <a th:href="@{${bill.transferProofPath}}" target="_blank">
       <img th:src="@{${bill.transferProofPath}}" alt="Ảnh chuyển khoản"
            style="max-width:260px;border-radius:10px;border:1px solid var(--line);display:block;margin-top:6px;">
     </a>
   </div>
 
-  <!-- Nguoi thue: neu hoa don chua thanh toan thi cho phep bao da chuyen khoan + dinh kem anh bill -->
+  <!-- Nguoi thue: neu hoa don chua thanh toan thi hien thi QR/thong tin ngan hang + cho phep bao da chuyen khoan + dinh kem anh bill -->
   <div class="detail-section" th:if="${isTenantView and (bill.status.name() == 'OVERDUE' or bill.status.name() == 'UNPAID')}">
     <div class="section-title">Thanh toán hóa đơn</div>
-    <div class="section-sub">Quét mã QR bên dưới bằng app ngân hàng/ví điện tử để chuyển khoản, sau đó tải ảnh bill lên và xác nhận.</div>
 
-    <!-- Ma QR thanh toan (VietQR) - da dien san so tien va noi dung chuyen khoan -->
-    <div th:if="${showQr}" style="display:flex;flex-direction:column;align-items:center;gap:8px;margin:14px 0;padding:16px;border:1px solid var(--line);border-radius:12px;background:#fff;">
-      <img th:src="${qrImageUrl}" alt="Mã QR thanh toán"
-           style="width:220px;height:220px;object-fit:contain;border-radius:8px;">
-      <div class="section-sub" style="text-align:center;margin:0;">
-        Số tiền: <strong th:text="${#numbers.formatInteger(bill.amount, 0, 'COMMA')} + '₫'">0₫</strong><br>
-        Nội dung chuyển khoản đã được điền sẵn trong mã QR.
+    <div th:if="${paymentSetting != null and paymentSetting.hasAnyInfo()}" style="display:flex;gap:16px;align-items:flex-start;margin-top:10px;flex-wrap:wrap;">
+      <img th:if="${paymentSetting.qrImagePath != null}" th:src="@{${paymentSetting.qrImagePath}}" alt="Mã QR chuyển khoản"
+           style="width:180px;height:180px;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#fff;padding:6px;">
+      <div style="min-width:180px;">
+        <div class="bill-row" th:if="${paymentSetting.bankName != null}">
+          <div class="bill-room">Ngân hàng</div><div class="mono" th:text="${paymentSetting.bankName}">—</div>
+        </div>
+        <div class="bill-row" th:if="${paymentSetting.accountNumber != null}">
+          <div class="bill-room">Số tài khoản</div><div class="mono" th:text="${paymentSetting.accountNumber}">—</div>
+        </div>
+        <div class="bill-row" th:if="${paymentSetting.accountHolder != null}">
+          <div class="bill-room">Chủ tài khoản</div><div class="mono" th:text="${paymentSetting.accountHolder}">—</div>
+        </div>
+        <div class="section-sub" th:if="${paymentSetting.note != null}" style="margin-top:6px;" th:text="${paymentSetting.note}">—</div>
       </div>
     </div>
+    <div class="section-sub" th:if="${paymentSetting == null or !paymentSetting.hasAnyInfo()}">
+      Quản lý chưa cập nhật mã QR/thông tin chuyển khoản. Vui lòng liên hệ quản lý.
+    </div>
 
+    <div class="section-sub" style="margin-top:10px;">Sau khi chuyển khoản, tải ảnh bill/chứng từ lên và xác nhận bên dưới.</div>
     <form method="post" th:action="@{/bills/{id}/report-paid(id=${bill.id})}" enctype="multipart/form-data"
           style="margin-top:12px;" onsubmit="return confirm('Xác nhận bạn đã chuyển khoản cho hóa đơn này?');">
       <div class="field">

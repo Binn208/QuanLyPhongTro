@@ -14,42 +14,36 @@
   <main>
     <div class="topbar">
       <div><div class="greeting-eyebrow">QUẢN LÝ</div>
-        <h1 th:text="${account.id != null} ? 'Sửa tài khoản' : 'Tạo tài khoản'">Tạo tài khoản</h1>
+        <h1 th:text="'Sửa tài khoản phòng ' + (${account.room != null} ? ${account.room.roomNo} : '')">Sửa tài khoản</h1>
       </div>
     </div>
 
     <div class="form-card">
+      <div class="section-sub" style="margin-bottom:14px;">
+        Trạng thái mở/khóa đăng nhập được tự động đồng bộ theo phòng có người thuê hay không, không sửa được ở đây.
+        Hiện tại:
+        <span th:if="${account.enabled}" class="pill pill-moss">Đăng nhập được</span>
+        <span th:unless="${account.enabled}" class="pill pill-rust">Đã khóa (phòng đang trống)</span>
+      </div>
+
       <form method="post" th:action="@{/admin/accounts/save}">
         <input type="hidden" name="id" th:value="${account.id}">
-
-        <div class="field" th:if="${account.id == null}">
-          <label>Người thuê (hồ sơ chưa có tài khoản)</label>
-          <select name="tenantId" required>
-            <option value="">-- Chọn người thuê --</option>
-            <option th:each="t : ${availableTenants}" th:value="${t.id}"
-                    th:text="${t.fullName} + (${t.room != null} ? ' — Phòng ' + ${t.room.roomNo} : ' (chưa có phòng)')">
-              Tên — Phòng
-            </option>
-          </select>
-          <div class="section-sub" th:if="${#lists.isEmpty(availableTenants)}" style="padding:4px 0 0;">
-            Mọi hồ sơ người thuê đều đã có tài khoản. Vào mục "Người thuê" để thêm hồ sơ mới trước.
-          </div>
-        </div>
 
         <div class="field">
           <label>Tên đăng nhập</label>
           <input type="text" name="username" th:value="${account.username}" required>
         </div>
         <div class="field">
-          <label>Họ tên</label>
-          <input type="text" name="fullName" th:value="${account.fullName}" required>
+          <label>Họ tên hiển thị</label>
+          <input type="text" th:value="${account.fullName}" disabled>
+          <div class="section-sub" style="padding:4px 0 0;">Tự động đồng bộ theo người thuê hiện tại của phòng, không sửa trực tiếp được.</div>
         </div>
         <div class="field">
           <label>Số điện thoại</label>
           <input type="text" name="phone" th:value="${account.phone}">
         </div>
         <div class="field">
-          <label th:text="${account.id != null} ? 'Đặt lại mật khẩu (để trống nếu không đổi)' : 'Mật khẩu (để trống sẽ dùng mặc định tenant123)'">Mật khẩu</label>
+          <label>Đặt lại mật khẩu (để trống nếu không đổi)</label>
           <input type="password" name="password" placeholder="••••••••" autocomplete="new-password">
         </div>
 

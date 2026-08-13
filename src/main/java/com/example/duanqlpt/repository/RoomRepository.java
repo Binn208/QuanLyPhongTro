@@ -11,4 +11,9 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
     Optional<Room> findByRoomNo(String roomNo);
     boolean existsByRoomNo(String roomNo);
     List<Room> findByBlockOrderByRoomNo(String block);
+
+    // Danh sach phong con trong, dung de loc lua chon phong trong man "Them nguoi thue"
+    List<Room> findByStatusOrderByRoomNo(Room.Status status);
+
+    List<Room> findAllByOrderByRoomNo();
 }

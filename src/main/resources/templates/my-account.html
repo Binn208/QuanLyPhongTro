@@ -22,15 +22,12 @@
     <div class="panel" th:if="${error == 'wrongpassword'}" style="border-color:var(--rust);margin-bottom:16px;">
       <div class="section-sub" style="padding:10px 0;color:var(--rust);">Mật khẩu hiện tại không đúng, vui lòng thử lại.</div>
     </div>
-    <div class="panel" th:if="${error == 'usernametaken'}" style="border-color:var(--rust);margin-bottom:16px;">
-      <div class="section-sub" style="padding:10px 0;color:var(--rust);">Tên đăng nhập này đã được tài khoản khác sử dụng, vui lòng chọn tên khác.</div>
-    </div>
 
     <div class="form-card">
       <form method="post" th:action="@{/my-account/save}">
         <div class="field">
           <label>Tên đăng nhập</label>
-          <input type="text" name="username" th:value="${account.username}" required>
+          <input type="text" th:value="${account.username}" disabled>
         </div>
         <div class="field">
           <label>Họ tên</label>

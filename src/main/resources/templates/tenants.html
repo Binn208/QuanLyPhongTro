@@ -15,10 +15,7 @@
     <div class="topbar">
       <div><div class="greeting-eyebrow">QUẢN LÝ</div><h1>Người thuê</h1></div>
       <a class="btn-primary" th:href="@{/tenants/new}" sec:authorize="hasRole('ADMIN')">+ Thêm người thuê</a>
-
     </div>
-
-    <div class="alert-error" th:if="${error}" th:text="${error}"></div>
 
     <table>
       <thead><tr><th>Họ tên</th><th>Số điện thoại</th><th>CCCD</th><th>Phòng</th><th>Ngày vào ở</th><th></th></tr></thead>
@@ -29,11 +26,9 @@
           <td class="mono" th:text="${t.cccd}">CCCD</td>
           <td class="mono" th:text="${t.room != null} ? ${t.room.roomNo} : '—'">Phòng</td>
           <td class="mono" th:text="${#temporals.format(t.moveInDate, 'dd/MM/yyyy')}">Ngày</td>
-
           <td class="actions-cell" sec:authorize="hasRole('ADMIN')">
+            <a th:if="${t.room != null}" class="btn-text" th:href="@{/contracts/quick-new(tenantId=${t.id})}">⚡ Hợp đồng nhanh</a>
             <a class="btn-text" th:href="@{/tenants/{id}/edit(id=${t.id})}">Sửa</a>
-            <a class="btn-text" th:if="${t.room != null}"
-               th:href="@{/contracts/new(roomId=${t.room.id}, tenantName=${t.fullName})}">Tạo hợp đồng</a>
             <form method="post" th:action="@{/tenants/{id}/delete(id=${t.id})}" onsubmit="return confirm('Xóa người thuê này?');">
               <button type="submit" class="btn-text danger">Xóa</button>
             </form>

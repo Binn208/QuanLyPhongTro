@@ -21,13 +21,12 @@
         <div class="field">
           <label>Phòng</label>
           <select name="roomId">
-            <option th:each="r : ${rooms}" th:value="${r.id}" th:text="${r.roomNo}"
-              th:selected="${selectedRoomId != null and selectedRoomId == r.id}">A101</option>
+            <option th:each="r : ${rooms}" th:value="${r.id}" th:text="${r.roomNo}">A101</option>
           </select>
         </div>
         <div class="field">
           <label>Tên người thuê</label>
-          <input type="text" name="tenantName" th:value="${prefillTenantName}" required>
+          <input type="text" name="tenantName" required>
         </div>
         <div class="field">
           <label>Ngày bắt đầu</label>

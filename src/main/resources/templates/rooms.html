@@ -19,7 +19,6 @@
         <div class="section-sub" th:if="${staffBlock != null}" style="margin-top:4px;" th:text="'Bạn đang quản lý dãy ' + ${staffBlock}">Dãy A</div>
       </div>
       <a class="btn-primary" th:href="@{/rooms/new}" sec:authorize="hasRole('ADMIN')">+ Thêm phòng</a>
-      <div class="alert-error" th:if="${error}" th:text="${error}"></div>
     </div>
 
     <div class="toolbar">

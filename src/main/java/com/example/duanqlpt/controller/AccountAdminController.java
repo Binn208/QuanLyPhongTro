@@ -1,60 +1,51 @@
 package com.example.duanqlpt.controller;
 
-import com.example.duanqlpt.entity.Role;
-import com.example.duanqlpt.entity.Tenant;
+import com.example.duanqlpt.entity.Room;
 import com.example.duanqlpt.entity.User;
-import com.example.duanqlpt.repository.TenantRepository;
+import com.example.duanqlpt.repository.RoomRepository;
 import com.example.duanqlpt.repository.UserRepository;
-import com.example.duanqlpt.service.PasswordCipher;
+import com.example.duanqlpt.service.RoomAccountService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 
-// ADMIN quan ly TAI KHOAN DANG NHAP (User) cua nguoi thue (TENANT).
-// Khac voi TenantController (quan ly HO SO nguoi thue: ten, SDT, CCCD, phong...), controller nay
-// quan ly tai khoan dang nhap gan voi ho so do: username, mat khau, trang thai khoa/mo khoa.
+// ADMIN quan ly TAI KHOAN DANG NHAP MAC DINH cua tung phong (1 phong = 1 tai khoan, xem RoomAccountService).
+// Tai khoan tu dong duoc tao khi tao phong va tu dong mo/khoa theo phong co nguoi thue hay khong,
+// nen man hinh nay hien THI TAT CA cac phong (ke ca phong con trong chua co ai o) de ADMIN nam duoc
+// toan bo tinh trang tai khoan, va chi cho phep SUA thong tin dang nhap (khong tao/xoa thu cong).
 @Controller
 @RequestMapping("/admin/accounts")
 public class AccountAdminController {
 
     private final UserRepository userRepository;
-    private final TenantRepository tenantRepository;
+    private final RoomRepository roomRepository;
+    private final RoomAccountService roomAccountService;
     private final PasswordEncoder passwordEncoder;
-    private final PasswordCipher passwordCipher;
 
-    public AccountAdminController(UserRepository userRepository, TenantRepository tenantRepository,
-                                  PasswordEncoder passwordEncoder, PasswordCipher passwordCipher) {
+    public AccountAdminController(UserRepository userRepository, RoomRepository roomRepository,
+                                   RoomAccountService roomAccountService, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
-        this.tenantRepository = tenantRepository;
+        this.roomRepository = roomRepository;
+        this.roomAccountService = roomAccountService;
         this.passwordEncoder = passwordEncoder;
-        this.passwordCipher = passwordCipher;
     }
 
+    // Danh sach TOAN BO phong kem tai khoan tuong ung (tu tao neu phong nao do chua co,
+    // vi du phong vua duoc tao truoc khi tinh nang nay ton tai).
     @GetMapping
     public String list(Model model) {
-        List<User> accounts = userRepository.findByRoleOrderByFullName(Role.TENANT);
-        // Giai ma san mat khau o phia Java, KHONG goi bean tu trong template, vi Thymeleaf 3.1
-        // tro len chan viec goi truc tiep bean Spring (@beanName) trong bieu thuc SpEL cua template.
-        Map<Long, String> decryptedPasswords = accounts.stream()
-                .filter(a -> a.getPasswordPlainEnc() != null)
-                .collect(Collectors.toMap(User::getId, a -> passwordCipher.decrypt(a.getPasswordPlainEnc())));
-        model.addAttribute("accounts", accounts);
-        model.addAttribute("decryptedPasswords", decryptedPasswords);
+        List<Room> rooms = roomRepository.findAllByOrderByRoomNo();
+        Map<Room, User> accountsByRoom = new LinkedHashMap<>();
+        for (Room room : rooms) {
+            accountsByRoom.put(room, roomAccountService.ensureAndSync(room));
+        }
+        model.addAttribute("accountsByRoom", accountsByRoom);
         return "admin-accounts";
-    }
-
-    // Tao tai khoan moi cho mot nguoi thue CHUA co tai khoan dang nhap
-    @GetMapping("/new")
-    public String newForm(Model model) {
-        model.addAttribute("account", new User());
-        model.addAttribute("availableTenants", tenantsWithoutAccount());
-        return "admin-account-form";
     }
 
     @GetMapping("/{id}/edit")
@@ -62,73 +53,28 @@ public class AccountAdminController {
         User account = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản id=" + id));
         model.addAttribute("account", account);
-        model.addAttribute("availableTenants", List.of()); // khi sua thi khong doi nguoi thue gan voi tai khoan
         return "admin-account-form";
     }
 
+    // Chi cho sua username / ho ten hien thi / SDT / dat lai mat khau.
+    // Ho ten va SDT se bi tai tao dong bo lai theo nguoi thue hien tai vao lan phong doi trang thai
+    // ke tiep (xem RoomAccountService) - phan sua o day chu yeu dung de doi ten dang nhap / mat khau.
     @PostMapping("/save")
-    public String save(@RequestParam(required = false) Long id,
-                       @RequestParam String username,
-                       @RequestParam String fullName,
-                       @RequestParam(required = false) String phone,
-                       @RequestParam(required = false) Long tenantId,
-                       @RequestParam(required = false) String password) {
-        User account;
-        if (id != null) {
-            account = userRepository.findById(id).orElseThrow();
-            account.setFullName(fullName);
-            account.setPhone(phone);
-            // Doi username chi khi khac va chua bi trung
-            if (!account.getUsername().equals(username) && !userRepository.existsByUsername(username)) {
-                account.setUsername(username);
-            }
-            // Chi doi mat khau neu ADMIN co nhap mat khau moi
-            if (password != null && !password.isBlank()) {
-                account.setPassword(passwordEncoder.encode(password));
-                account.setPasswordPlainEnc(passwordCipher.encrypt(password));
-            }
-        } else {
-            account = new User();
-            account.setUsername(username);
-            account.setFullName(fullName);
-            account.setPhone(phone);
-            account.setRole(Role.TENANT);
-            account.setEnabled(true);
-            String initialPassword = (password != null && !password.isBlank()) ? password : "tenant123";
-            account.setPassword(passwordEncoder.encode(initialPassword));
-            account.setPasswordPlainEnc(passwordCipher.encrypt(initialPassword));
-            if (tenantId != null) {
-                Tenant tenant = tenantRepository.findById(tenantId).orElseThrow();
-                account.setTenant(tenant);
-            }
-        }
-        userRepository.save(account);
-        return "redirect:/admin/accounts";
-    }
-
-    // Khoa / mo khoa tai khoan (nguoi thue bi khoa se khong dang nhap duoc nua)
-    @PostMapping("/{id}/toggle")
-    public String toggle(@PathVariable Long id) {
+    public String save(@RequestParam Long id,
+                        @RequestParam String username,
+                        @RequestParam(required = false) String phone,
+                        @RequestParam(required = false) String password) {
         User account = userRepository.findById(id).orElseThrow();
-        account.setEnabled(!account.isEnabled());
+
+        if (!account.getUsername().equals(username) && !userRepository.existsByUsername(username)) {
+            account.setUsername(username);
+        }
+        account.setPhone(phone);
+        if (password != null && !password.isBlank()) {
+            account.setPassword(passwordEncoder.encode(password));
+        }
+
         userRepository.save(account);
         return "redirect:/admin/accounts";
-    }
-
-    @PostMapping("/{id}/delete")
-    public String delete(@PathVariable Long id) {
-        userRepository.deleteById(id);
-        return "redirect:/admin/accounts";
-    }
-
-    // Danh sach ho so nguoi thue chua duoc gan tai khoan dang nhap nao, de ADMIN chon khi tao tai khoan moi
-    private List<Tenant> tenantsWithoutAccount() {
-        Set<Long> tenantIdsWithAccount = userRepository.findByRoleOrderByFullName(Role.TENANT).stream()
-                .filter(u -> u.getTenant() != null)
-                .map(u -> u.getTenant().getId())
-                .collect(Collectors.toSet());
-        return tenantRepository.findAll().stream()
-                .filter(t -> !tenantIdsWithAccount.contains(t.getId()))
-                .toList();
     }
 }

@@ -1,13 +1,14 @@
 package com.example.duanqlpt.controller;
 
 import com.example.duanqlpt.entity.Bill;
+import com.example.duanqlpt.entity.PaymentSetting;
 import com.example.duanqlpt.entity.Room;
 import com.example.duanqlpt.entity.User;
 import com.example.duanqlpt.repository.BillRepository;
+import com.example.duanqlpt.repository.PaymentSettingRepository;
 import com.example.duanqlpt.repository.RoomRepository;
 import com.example.duanqlpt.repository.UserRepository;
 import com.example.duanqlpt.service.FileStorageService;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -15,11 +16,8 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.UnsupportedEncodingException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.text.Normalizer;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Controller
 @RequestMapping("/bills")
@@ -31,22 +29,15 @@ public class BillController {
     private final RoomRepository roomRepository;
     private final UserRepository userRepository;
     private final FileStorageService fileStorageService;
-
-    @Value("${app.payment.bank-id}")
-    private String paymentBankId;
-
-    @Value("${app.payment.account-no}")
-    private String paymentAccountNo;
-
-    @Value("${app.payment.account-name}")
-    private String paymentAccountName;
+    private final PaymentSettingRepository paymentSettingRepository;
 
     public BillController(BillRepository billRepository, RoomRepository roomRepository, UserRepository userRepository,
-                          FileStorageService fileStorageService) {
+                           FileStorageService fileStorageService, PaymentSettingRepository paymentSettingRepository) {
         this.billRepository = billRepository;
         this.roomRepository = roomRepository;
         this.userRepository = userRepository;
         this.fileStorageService = fileStorageService;
+        this.paymentSettingRepository = paymentSettingRepository;
     }
 
     // STAFF (nhan vien quan ly day) chi thay hoa don cua cac phong trong day minh phu trach
@@ -74,13 +65,13 @@ public class BillController {
 
     @PostMapping("/save")
     public String save(@RequestParam Long roomId,
-                       @RequestParam String month,
-                       @RequestParam Long amount,
-                       @RequestParam String dueDate,
-                       @RequestParam(required = false) Long rentAmount,
-                       @RequestParam(required = false) Long electricAmount,
-                       @RequestParam(required = false) Long waterAmount,
-                       @RequestParam(required = false) Long serviceAmount) {
+                        @RequestParam String month,
+                        @RequestParam Long amount,
+                        @RequestParam String dueDate,
+                        @RequestParam(required = false) Long rentAmount,
+                        @RequestParam(required = false) Long electricAmount,
+                        @RequestParam(required = false) Long waterAmount,
+                        @RequestParam(required = false) Long serviceAmount) {
         Room room = roomRepository.findById(roomId).orElseThrow();
         LocalDate due = LocalDate.parse(dueDate);
         // Chi gan OVERDUE ngay tu dau neu han thanh toan da o trong qua khu; con lai la UNPAID (chua toi han)
@@ -114,42 +105,9 @@ public class BillController {
 
         model.addAttribute("bill", bill);
         model.addAttribute("isTenantView", isTenant);
-
-        // Nguoi thue con no tien -> sinh ma QR chuyen khoan (VietQR) de quet thanh toan nhanh
-        boolean showQr = isTenant
-                && (bill.getStatus() == Bill.Status.UNPAID || bill.getStatus() == Bill.Status.OVERDUE);
-        if (showQr) {
-            model.addAttribute("qrImageUrl", buildVietQrUrl(bill));
-        }
-        model.addAttribute("showQr", showQr);
-
+        // Anh QR + thong tin ngan hang chung, hien thi cho nguoi thue tai muc thanh toan
+        model.addAttribute("paymentSetting", paymentSettingRepository.findById(1L).orElse(null));
         return "bill-detail";
-    }
-
-    // Dung dich vu anh QR mien phi cua VietQR (chuan Napas 247, quet duoc bang hau het app ngan hang/vi VN)
-    // Tham khao: https://www.vietqr.io/
-    private String buildVietQrUrl(Bill bill) {
-        String addInfo = "PHONG " + bill.getRoom().getRoomNo() + " KY " + bill.getMonth();
-        String encodedInfo = urlEncode(stripAccents(addInfo));
-        String encodedName = urlEncode(stripAccents(paymentAccountName));
-        return "https://img.vietqr.io/image/" + paymentBankId + "-" + paymentAccountNo + "-compact2.png"
-                + "?amount=" + bill.getAmount()
-                + "&addInfo=" + encodedInfo
-                + "&accountName=" + encodedName;
-    }
-
-    private String stripAccents(String input) {
-        if (input == null) return "";
-        String normalized = Normalizer.normalize(input, Normalizer.Form.NFD);
-        return normalized.replaceAll("\\p{InCombiningDiacriticalMarks}+", "").replace("đ", "d").replace("Đ", "D");
-    }
-
-    private String urlEncode(String input) {
-        try {
-            return URLEncoder.encode(input, StandardCharsets.UTF_8.name());
-        } catch (UnsupportedEncodingException e) {
-            return input;
-        }
     }
 
     // ADMIN hoac STAFF quan ly day tuong ung xac nhan da thu tien (tu OVERDUE hoac PENDING_CONFIRM -> PAID)
@@ -166,8 +124,8 @@ public class BillController {
     // chuyen khoan, cho nhan vien xac nhan lai
     @PostMapping("/{id}/report-paid")
     public String reportPaid(@PathVariable Long id,
-                             @RequestParam(required = false) MultipartFile proof,
-                             Authentication authentication) {
+                              @RequestParam(required = false) MultipartFile proof,
+                              Authentication authentication) {
         Bill bill = billRepository.findById(id).orElseThrow();
         User user = userRepository.findByUsername(authentication.getName()).orElseThrow();
         if (user.getTenant() == null || user.getTenant().getRoom() == null
@@ -179,6 +137,7 @@ public class BillController {
             if (storedProof != null) {
                 bill.setTransferProofPath(storedProof);
             }
+            bill.setTransferSubmittedAt(LocalDateTime.now());
             bill.setStatus(Bill.Status.PENDING_CONFIRM);
             billRepository.save(bill);
         }

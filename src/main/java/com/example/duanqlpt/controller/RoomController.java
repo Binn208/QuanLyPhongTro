@@ -7,6 +7,7 @@ import com.example.duanqlpt.repository.ContractRepository;
 import com.example.duanqlpt.repository.MaintenanceRequestRepository;
 import com.example.duanqlpt.repository.RoomRepository;
 import com.example.duanqlpt.repository.UserRepository;
+import com.example.duanqlpt.service.RoomAccountService;
 import jakarta.validation.Valid;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
@@ -23,15 +24,18 @@ public class RoomController {
     private final ContractRepository contractRepository;
     private final BillRepository billRepository;
     private final MaintenanceRequestRepository maintenanceRequestRepository;
+    private final RoomAccountService roomAccountService;
 
     public RoomController(RoomRepository roomRepository, UserRepository userRepository,
                            ContractRepository contractRepository, BillRepository billRepository,
-                           MaintenanceRequestRepository maintenanceRequestRepository) {
+                           MaintenanceRequestRepository maintenanceRequestRepository,
+                           RoomAccountService roomAccountService) {
         this.roomRepository = roomRepository;
         this.userRepository = userRepository;
         this.contractRepository = contractRepository;
         this.billRepository = billRepository;
         this.maintenanceRequestRepository = maintenanceRequestRepository;
+        this.roomAccountService = roomAccountService;
     }
 
     // Danh sach phong, co the loc theo trang thai: /rooms?status=DA_THUE
@@ -65,9 +69,45 @@ public class RoomController {
         return "room-form";
     }
 
+    // LUU Y: khong duoc save() truc tiep doi tuong "room" duoc bind tu form, vi doi tuong nay
+    // chi co cac truong tren form (roomNo, block, area, price, status) - danh sach tenants/bills/contracts
+    // se la null. Neu save() thang doi tuong nay, Hibernate merge() se coi nhu cac danh sach con (co
+    // cascade = ALL, orphanRemoval = true) khong con duoc tham chieu nua va nem loi
+    // "A collection with cascade=all-delete-orphan was no longer referenced by the owning entity",
+    // day chinh la loi xay ra khi SUA mot phong da co nguoi thue / hoa don / hop dong.
+    // Cach sua: lay ban ghi phong DANG DUOC QUAN LY tu CSDL roi chi cap nhat cac truong duoc phep sua,
+    // giu nguyen cac danh sach lien ket.
     @PostMapping("/save")
-    public String save(@Valid @ModelAttribute Room room) {
-        roomRepository.save(room);
+    public String save(@Valid @ModelAttribute Room room, Model model) {
+        // So phong khong duoc trung voi phong khac (khac chinh no khi dang sua)
+        var duplicate = roomRepository.findByRoomNo(room.getRoomNo()).orElse(null);
+        if (duplicate != null && (room.getId() == null || !duplicate.getId().equals(room.getId()))) {
+            model.addAttribute("room", room);
+            model.addAttribute("errorMessage", "Số phòng " + room.getRoomNo() + " đã tồn tại, vui lòng chọn số phòng khác.");
+            return "room-form";
+        }
+
+        Room target;
+        boolean isNew = room.getId() == null;
+        if (!isNew) {
+            target = roomRepository.findById(room.getId())
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phòng id=" + room.getId()));
+        } else {
+            target = new Room();
+        }
+
+        target.setRoomNo(room.getRoomNo());
+        target.setBlock(room.getBlock());
+        target.setArea(room.getArea());
+        target.setPrice(room.getPrice());
+        target.setStatus(room.getStatus());
+
+        Room saved = roomRepository.save(target);
+
+        // Moi phong luon co dung 1 tai khoan dang nhap mac dinh; tao neu chua co va dong bo
+        // trang thai mo/khoa theo trang thai TRONG / DA_THUE vua luu.
+        roomAccountService.ensureAndSync(saved);
+
         return "redirect:/rooms";
     }
 
@@ -85,25 +125,16 @@ public class RoomController {
         }
 
         room.setStatus(status);
-        roomRepository.save(room);
+        Room saved = roomRepository.save(room);
+        roomAccountService.ensureAndSync(saved);
         return "redirect:/rooms";
     }
 
     @PostMapping("/{id}/delete")
-    public String delete(@PathVariable Long id, org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes) {
-        Room room = roomRepository.findById(id).orElse(null);
-        if (room != null && room.getTenants() != null) {
-            // Xoa phong se cascade xoa nguoi thue trong phong; neu nguoi thue nao dang co
-            // tai khoan dang nhap (bang users tro toi qua tenant_id) thi phai chan lai,
-            // neu khong se vi pham khoa ngoai FK_users_tenant.
-            boolean hasTenantWithAccount = room.getTenants().stream()
-                    .anyMatch(t -> userRepository.findByTenant_Id(t.getId()).isPresent());
-            if (hasTenantWithAccount) {
-                redirectAttributes.addFlashAttribute("error",
-                        "Không thể xóa phòng: có người thuê trong phòng đang có tài khoản đăng nhập. Vui lòng xóa tài khoản đó trước.");
-                return "redirect:/rooms";
-            }
-        }
+    public String delete(@PathVariable Long id) {
+        // Tai khoan mac dinh gan voi phong (neu co) se bi xoa theo do rang buoc khoa ngoai room_id,
+        // nen phai xoa tai khoan truoc khi xoa phong.
+        userRepository.findByRoom_Id(id).ifPresent(userRepository::delete);
         roomRepository.deleteById(id);
         return "redirect:/rooms";
     }

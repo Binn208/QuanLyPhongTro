@@ -34,24 +34,38 @@ public class MaintenanceController {
         this.fileStorageService = fileStorageService;
     }
 
+    // Co the loc theo trang thai xu ly: /maintenance?status=PENDING|IN_PROGRESS|DONE
+    // (mac dinh khong truyen thi xem tat ca). "Chua hoan thanh" gom PENDING + IN_PROGRESS,
+    // "Da hoan thanh" la DONE - dung tham so status=UNRESOLVED / DONE tu giao dien de loc nhanh.
     @GetMapping
-    public String list(Model model, Authentication authentication) {
+    public String list(@RequestParam(required = false) String status, Model model, Authentication authentication) {
         User user = userRepository.findByUsername(authentication.getName()).orElseThrow();
 
+        java.util.List<MaintenanceRequest> requests;
         if (user.getRole().name().equals("TENANT")) {
-            if (user.getTenant() == null) {
-                model.addAttribute("requests", java.util.List.of());
-            } else {
-                model.addAttribute("requests",
-                        maintenanceRequestRepository.findByTenant_IdOrderByCreatedDateDesc(user.getTenant().getId()));
-            }
+            requests = (user.getTenant() == null)
+                    ? java.util.List.of()
+                    : maintenanceRequestRepository.findByTenant_IdOrderByCreatedDateDesc(user.getTenant().getId());
         } else if (user.getRole().name().equals("STAFF") && user.getManagedBlock() != null) {
-            model.addAttribute("requests",
-                    maintenanceRequestRepository.findByRoom_BlockOrderByCreatedDateDesc(user.getManagedBlock()));
+            requests = maintenanceRequestRepository.findByRoom_BlockOrderByCreatedDateDesc(user.getManagedBlock());
         } else {
-            model.addAttribute("requests", maintenanceRequestRepository.findAllByOrderByCreatedDateDesc());
+            requests = maintenanceRequestRepository.findAllByOrderByCreatedDateDesc();
         }
 
+        if (status != null && !status.isBlank()) {
+            if (status.equals("UNRESOLVED")) {
+                requests = requests.stream()
+                        .filter(r -> r.getStatus() != MaintenanceRequest.Status.DONE)
+                        .toList();
+            } else {
+                requests = requests.stream()
+                        .filter(r -> r.getStatus().name().equals(status))
+                        .toList();
+            }
+        }
+
+        model.addAttribute("requests", requests);
+        model.addAttribute("selectedStatus", status);
         model.addAttribute("currentRole", user.getRole().name());
         return "maintenance";
     }
@@ -107,6 +121,24 @@ public class MaintenanceController {
         }
 
         maintenanceRequestRepository.save(req);
+        return "redirect:/maintenance";
+    }
+
+    // Xoa yeu cau bao tri (ADMIN/STAFF trong pham vi day quan ly). TENANT khong duoc xoa.
+    @PostMapping("/{id}/delete")
+    public String delete(@PathVariable Long id, Authentication authentication) {
+        MaintenanceRequest req = maintenanceRequestRepository.findById(id).orElseThrow();
+        User user = userRepository.findByUsername(authentication.getName()).orElseThrow();
+
+        if (user.getRole().name().equals("TENANT")) {
+            throw new AccessDeniedException("Bạn không có quyền xóa yêu cầu bảo trì.");
+        }
+        if (user.getRole().name().equals("STAFF") && user.getManagedBlock() != null
+                && !user.getManagedBlock().equals(req.getRoom().getBlock())) {
+            throw new AccessDeniedException("Bạn không có quyền xóa yêu cầu thuộc dãy " + req.getRoom().getBlock());
+        }
+
+        maintenanceRequestRepository.deleteById(id);
         return "redirect:/maintenance";
     }
 }

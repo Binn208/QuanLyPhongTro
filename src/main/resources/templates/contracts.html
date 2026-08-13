@@ -14,7 +14,13 @@
   <main>
     <div class="topbar">
       <div><div class="greeting-eyebrow">QUẢN LÝ</div><h1>Hợp đồng</h1></div>
-      <a class="btn-primary" th:href="@{/contracts/new}" sec:authorize="hasRole('ADMIN')">+ Tạo hợp đồng</a>
+      <div style="display:flex;gap:10px;" sec:authorize="hasRole('ADMIN')">
+        <a class="btn-primary" th:href="@{/contracts/new}">+ Tạo hợp đồng</a>
+      </div>
+    </div>
+    <div class="section-sub" style="margin:-8px 0 14px;" sec:authorize="hasRole('ADMIN')">
+      Muốn tạo hợp đồng nhanh từ thông tin người thuê có sẵn? Vào
+      <a th:href="@{/tenants}" style="color:var(--slate);">Người thuê</a> và bấm "⚡ Hợp đồng nhanh" trên dòng người thuê cần tạo.
     </div>
 
     <table>
@@ -31,8 +37,8 @@
             <span th:if="${c.status.name() == 'ENDED'}" class="pill pill-gray">Đã kết thúc</span>
           </td>
           <td class="actions-cell" sec:authorize="hasRole('ADMIN')">
-            <form method="post" th:action="@{/contracts/{id}/renew(id=${c.id})}" style="display:flex;align-items:center;gap:4px;">
-              <select name="months" style="padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:transparent;">
+            <form method="post" th:action="@{/contracts/{id}/renew(id=${c.id})}" style="display:flex;gap:4px;align-items:center;">
+              <select name="months" style="padding:4px 6px;font-size:12px;">
                 <option value="3">3 tháng</option>
                 <option value="6">6 tháng</option>
                 <option value="12" selected>12 tháng</option>

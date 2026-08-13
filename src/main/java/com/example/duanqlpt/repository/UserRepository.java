@@ -20,4 +20,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     // Tim tai khoan (neu co) da duoc gan cho mot ho so nguoi thue cu the
     Optional<User> findByTenant_Id(Long tenantId);
+
+    // Tim tai khoan mac dinh gan voi mot phong cu the (moi phong 1 tai khoan)
+    Optional<User> findByRoom_Id(Long roomId);
 }
